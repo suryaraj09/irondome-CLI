@@ -79,7 +79,7 @@ irondome-cli doctor --offline   # skip the network check, e.g. in a locked-down 
 irondome-cli --json doctor      # {"checks": [...], "ok": true}
 ```
 
-`doctor` does not validate your key (that would need a billable request). Its exit code is the first failing check's code (3 for a missing key, 5 if the service is unreachable).
+`doctor` does not validate your key (that would need a billable request). A missing key is only a warning (it may arrive through `check --key-stdin`), so it does not fail the run. The exit code is 0 when nothing failed, otherwise the highest specific code among the failed checks (5 if the service is unreachable); a failed Python or SDK check exits 1.
 
 ## GitHub Actions example
 
