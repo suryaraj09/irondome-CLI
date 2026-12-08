@@ -81,15 +81,17 @@ _Status: done. The reachability check calls the SDK's unauthenticated health end
 Blocked until the backend provides an approved CLI auth flow and stable API contracts (M0/M1).
 
 - [ ] Agree on account auth flow with backend owners (direction chosen: browser login via device code; request in BACKEND_REQUEST_CLI_AUTH.md, not yet sent). Moved here from M1.
-- [ ] `login`, `logout`, `whoami`
-- [ ] `account` and `usage`
-- [ ] `keys list`, `keys create`, `keys revoke <key-id>`
-- [ ] Confirmation for destructive actions
-- [ ] One-time display of newly created keys
-- [ ] No blind retry of key creation after ambiguous failures
-- [ ] Tests: token expiry, permissions, ambiguous mutation failures, revocation behavior
+- [x] `login`, `logout`, `whoami`
+- [x] `account` and `usage`
+- [x] `keys list`, `keys create`, `keys revoke <key-id>`
+- [x] Confirmation for destructive actions
+- [x] One-time display of newly created keys
+- [x] No blind retry of key creation after ambiguous failures
+- [x] Tests: token expiry, permissions, ambiguous mutation failures, revocation behavior
 
 **Exit:** All account commands pass tests against approved endpoints with no browser-cookie reuse.
+
+_Status: the CLI side is built and tested (209 tests) against a mocked server, and was run end to end against the backend change running locally (login, whoami, account, keys create/list/revoke, logout). The backend change is prepared in a fork and not yet merged by the backend owner, so against the live service these commands will not work until it is. Still open: the backend owner's agreement and the backend issues (#49-#53)._
 
 ## M6: Developer experience
 
