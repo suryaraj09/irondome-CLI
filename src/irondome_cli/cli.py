@@ -1,8 +1,17 @@
 """Typer application: parses arguments and delegates. No domain logic lives here."""
 
+import os
+import sys
+from typing import Annotated
+
 import typer
 
 from irondome_cli import __version__
+from irondome_cli.credentials import MissingCredentialsError, resolve_email_check_key
+from irondome_cli.email_check import CheckError, EmailChecker, run_check, validate_email
+from irondome_cli.outcome import ExitCode, Failure, Outcome
+from irondome_cli.output import present
+from irondome_cli.secret import Secret
 
 app = typer.Typer(
     name="irondome-cli",
@@ -29,3 +38,47 @@ def main(
     ),
 ) -> None:
     ctx.obj = {"json": json_output, "no_color": no_color, "verbose": verbose}
+
+
+def make_checker(key: Secret, timeout: float | None) -> EmailChecker:
+    """Build the real checker. The SDK is imported lazily so --help does not need it."""
+    from irondome_cli.sdk_adapter import SdkChecker
+
+    return SdkChecker(key, timeout=timeout)
+
+
+def _check(
+    email: str, key_stdin: bool, timeout: float | None, secrets: list[Secret]
+) -> Outcome:
+    try:
+        if timeout is not None and timeout <= 0:
+            raise CheckError(ExitCode.INVALID_INPUT, "--timeout must be greater than 0.")
+        address = validate_email(email)
+        try:
+            key = resolve_email_check_key(env=os.environ, key_stdin=key_stdin, stdin=sys.stdin)
+        except MissingCredentialsError as error:
+            return Failure(ExitCode.MISSING_CREDENTIALS, str(error))
+        secrets.append(key)  # so output redaction knows the key, whatever its format
+        return run_check(address, make_checker(key, timeout), timeout=timeout)
+    except CheckError as error:
+        return Failure(error.code, error.message)
+
+
+@app.command()
+def check(
+    ctx: typer.Context,
+    email: Annotated[str, typer.Argument(help="Email address to check.")],
+    key_stdin: Annotated[
+        bool, typer.Option("--key-stdin", help="Read the API key from the first line of stdin.")
+    ] = False,
+    timeout: Annotated[
+        float | None, typer.Option("--timeout", help="Request timeout in seconds (> 0).")
+    ] = None,
+) -> None:
+    """Check whether an email address is disposable. The key comes from IRONDOME_API_KEY."""
+    secrets: list[Secret] = []
+    outcome = _check(email, key_stdin, timeout, secrets)
+    code = present(
+        outcome, as_json=ctx.obj["json"], stdout=sys.stdout, stderr=sys.stderr, secrets=secrets
+    )
+    raise typer.Exit(code)

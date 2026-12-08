@@ -7,6 +7,7 @@ MASK = "****"
 
 # IronDome key formats, e.g. dome_acct_v1.<payload>.<signature>
 _KEY_PATTERN = re.compile(r"dome_[a-z]+_v\d+\.[\x21-\x7e]+")
+_EMAIL_PATTERN = re.compile(r"[^\s@<>\"']+@[^\s@<>\"']+\.[^\s@<>\"']+")
 
 
 class Secret:
@@ -34,3 +35,8 @@ def redact(text: str, secrets: Iterable[Secret] = ()) -> str:
         if value:
             text = text.replace(value, MASK)
     return _KEY_PATTERN.sub(MASK, text)
+
+
+def mask_emails(text: str) -> str:
+    """Mask anything shaped like an email address. Used on error and log text."""
+    return _EMAIL_PATTERN.sub(MASK, text)
