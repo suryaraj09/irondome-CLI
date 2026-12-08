@@ -7,6 +7,8 @@ implemented here: the backend has no CLI-capable flow yet (see docs/API_INTEGRAT
 from collections.abc import Mapping
 from typing import TextIO
 
+from irondome_cli.health import Check, Status
+from irondome_cli.outcome import ExitCode
 from irondome_cli.secret import Secret
 
 ENV_VAR = "IRONDOME_API_KEY"
@@ -38,3 +40,14 @@ def resolve_email_check_key(
             f"No API key found in {source}. Set {ENV_VAR} or pass --key-stdin."
         )
     return Secret(value)
+
+
+def check_credentials(env: Mapping[str, str]) -> Check:
+    """Report whether a key is available, never its value."""
+    if env.get(ENV_VAR, "").strip():
+        return Check("credentials", Status.OK, f"{ENV_VAR} is set.")
+    return Check(
+        "credentials", Status.FAIL, f"{ENV_VAR} is not set.",
+        f"Set {ENV_VAR} to your email-check API key, or pass --key-stdin when checking.",
+        ExitCode.MISSING_CREDENTIALS,
+    )
