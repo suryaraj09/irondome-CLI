@@ -10,13 +10,13 @@ anything stored. Tokens are wrapped in Secret and never printed.
 
 import json
 import os
-import sys
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Protocol
 
 from irondome_cli.account_client import LOGIN_HINT, validate_app_url
+from irondome_cli.config import default_config_dir
 from irondome_cli.email_check import CheckError
 from irondome_cli.outcome import ExitCode
 from irondome_cli.secret import Secret
@@ -101,14 +101,6 @@ class KeyringStore:
             self._guard(lambda: self._keyring().delete_password(SERVICE, _KEYRING_USER))
         except PasswordDeleteError:
             pass  # nothing stored
-
-
-def default_config_dir(env: Mapping[str, str] | None = None) -> Path:
-    env = os.environ if env is None else env
-    if sys.platform == "win32" and env.get("APPDATA"):
-        return Path(env["APPDATA"]) / "irondome-cli"
-    base = env.get("XDG_CONFIG_HOME") or str(Path.home() / ".config")
-    return Path(base) / "irondome-cli"
 
 
 class FileStore:

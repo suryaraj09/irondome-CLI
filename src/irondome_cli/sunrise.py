@@ -6,7 +6,6 @@ is the first row below the art's flat bottom edge, and nothing is ever drawn on 
 The art is trimmed to its own bounds and drawn at the top-left of where the command starts.
 """
 
-import json
 import os
 import shutil
 import sys
@@ -14,6 +13,8 @@ import time
 from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import TextIO
+
+from irondome_cli import config
 
 CANVAS_WIDTH = 80
 CANVAS_HEIGHT = 24
@@ -192,19 +193,17 @@ def should_animate(
         return False
 
 
-def config_file(env: Mapping[str, str]) -> Path:
-    from irondome_cli.token_store import default_config_dir  # lazy: keeps startup light
-
-    return default_config_dir(env) / "config.json"
-
-
 def animation_enabled_in_config(env: Mapping[str, str], path: Path | None = None) -> bool:
-    """Reads ``{"animation": false}`` from the config file. Anything else, or any error, is on."""
-    try:
-        data = json.loads((path or config_file(env)).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return True
-    return not (isinstance(data, dict) and data.get("animation") is False)
+    """Reads ``{"animation": false}`` from the config file. Anything else is on."""
+    return config.load(env, path).get("animation") is not False
+
+
+def maybe_play(no_anim: bool, *, json_output: bool, no_color: bool) -> None:
+    """The command-line gate: play once, only for human output on an interactive terminal."""
+    if json_output or no_color:  # machine-readable or colourless output never gets the intro
+        return
+    if should_animate(no_anim):
+        play()
 
 
 def supports_truecolor(env: Mapping[str, str]) -> bool:

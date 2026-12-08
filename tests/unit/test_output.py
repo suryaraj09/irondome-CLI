@@ -100,3 +100,30 @@ def test_json_redaction_keeps_the_document_valid_and_removes_the_key():
         text = out if stream == 1 else err
         assert json.loads(text)
         assert "abcDEF123" not in text and "sigSIG456" not in text
+
+
+def test_verbose_adds_a_redacted_exit_line_on_stderr():
+    from irondome_cli.outcome import ExitCode, Failure, Success
+
+    out, err = io.StringIO(), io.StringIO()
+    code = present(
+        Failure(ExitCode.API_FAILURE, "boom"), as_json=False, stdout=out, stderr=err, verbose=True
+    )
+    assert code == 5
+    assert err.getvalue().splitlines()[-1] == "irondome-cli: exit API_FAILURE (5)"
+    quiet = io.StringIO()
+    present(Success({}, "ok"), as_json=False, stdout=out, stderr=quiet)
+    assert quiet.getvalue() == ""  # nothing extra without --verbose
+
+
+def test_verbose_never_disables_redaction():
+    from irondome_cli.outcome import ExitCode, Failure
+    from irondome_cli.secret import Secret
+
+    secret = "plain-secret-value"
+    out, err = io.StringIO(), io.StringIO()
+    present(
+        Failure(ExitCode.AUTH_FAILURE, f"rejected {secret} for a@example.com"),
+        as_json=False, stdout=out, stderr=err, secrets=[Secret(secret)], verbose=True,
+    )
+    assert secret not in err.getvalue() and "a@example.com" not in err.getvalue()

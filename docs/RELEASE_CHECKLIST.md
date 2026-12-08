@@ -1,0 +1,35 @@
+# Release checklist (M7)
+
+Status of every gate for the first release. Nothing here publishes anything: the last two steps
+need the maintainers' explicit approval.
+
+## Verified locally (2026-12-08)
+
+| Gate | Result |
+|---|---|
+| Tests and lint | Full suite and `ruff` pass, also with `FORCE_COLOR=1` |
+| CI matrix | Linux, Windows and macOS on Python 3.11 to 3.13, plus a build job (green on the open PRs) |
+| Wheel and sdist build | Both build; `twine check` passes on both |
+| Contents | The wheel holds only the `irondome_cli` modules and metadata. A scan of both archives found no keys, tokens, private keys, home paths or personal email addresses |
+| Clean install | The wheel installs into a fresh virtualenv; `--version`, `--help` and `doctor --offline` work |
+| Security checklist | Passes; see [SECURITY.md](SECURITY.md) |
+
+## Blocking the release
+
+1. **The SDK is not on PyPI.** `irondome-sdk` is a git-pinned direct reference, which PyPI rejects
+   at upload. Release after the SDK is published, then replace the reference with a version range.
+2. **No `LICENSE` file.** `pyproject.toml` declares MIT, but nobody has confirmed the licence
+   or added the text. The maintainers must choose and add it.
+3. **Account commands need the backend change deployed** (device login and Bearer tokens). Without it,
+   ship only `check` and `doctor`, or hold the release.
+4. **Live `check` is unverified.** It has only run against a mocked SDK. A maintainer should run one
+   check with a real key before release.
+
+## Release steps
+
+1. Merge the stacked PRs in order; set the version in `pyproject.toml` and move the changelog entries.
+2. Replace the SDK reference with the published version range; rebuild; rerun the checks above.
+3. Publish to TestPyPI; install from it in a clean environment; check the README renders and the
+   `irondome-cli` entry point works.
+4. **Maintainer approval for production release.** Passing CI does not authorize publication.
+5. Publish to PyPI (prefer Trusted Publishing through GitHub Actions), tag the commit, write release notes.

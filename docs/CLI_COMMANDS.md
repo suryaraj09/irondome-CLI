@@ -4,6 +4,8 @@ This document describes a candidate user experience. It does not assert that all
 
 ## Authentication
 
+**Status:** Pending backend: these commands depend on the backend device-login change being merged and deployed, and will not work against the live service yet. The same applies to `account`, `usage` and `keys` below. `check` and `doctor` are unaffected.
+
     irondome-cli login
     irondome-cli logout
     irondome-cli whoami
@@ -73,7 +75,29 @@ A missing `IRONDOME_API_KEY` is only a warning, because the key may be passed wi
 
 ## Global options
 
-Candidate options: --json, --no-color, --verbose, --version, and --help. Verbose mode must never disable secret redaction.
+Global options, placed before the command:
+
+| Option | Effect |
+|---|---|
+| `--json` | Machine-readable output (errors too, on stderr) |
+| `--no-color` | No colour in help and error output (sets `NO_COLOR` for the run) |
+| `--verbose` | Adds a final `irondome-cli: exit NAME (n)` line on stderr. It never disables redaction |
+| `--no-anim` | Skip the startup animation |
+| `--version`, `--help` | As usual |
+
+### Startup animation
+
+A small sun rises at the top-left of the output before a command runs, then stays above the
+command's output. It plays only on an interactive colour terminal of at least 80x24, and never
+for `--json` or `--no-color`. Turn it off with any of:
+
+- `--no-anim` (this run only)
+- `IRONDOME_NO_ANIM=1` (also `true`, `yes`, `on`)
+- `{"animation": false}` in `config.json` in the user config folder (`~/.config/irondome-cli/` on Linux
+  and macOS, `%APPDATA%\irondome-cli\` on Windows)
+
+It is also skipped when stdout is not a terminal, `NO_COLOR` is set, `TERM=dumb` or `CI` is set.
+A missing or malformed config file leaves it on.
 
 ## Exit codes
 

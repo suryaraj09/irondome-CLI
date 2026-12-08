@@ -167,3 +167,37 @@ def test_poll_device_errors(code):
 def test_poll_success_returns_grant():
     grant = client_for(reply(200, {"access_token": "t"}), token=None).poll_device_token("d")
     assert grant == {"access_token": "t"}
+
+
+def test_revoke_rejects_a_bad_id_without_a_request():
+    seen: list[httpx.Request] = []
+
+    def handler(request):
+        seen.append(request)
+        return httpx.Response(200, json={})
+
+    for bad in ["../me", "A" * 32, "a" * 31, "a" * 32 + "/x"]:
+        with pytest.raises(CheckError) as error:
+            client_for(handler).revoke_key(bad)
+        assert error.value.code == ExitCode.INVALID_INPUT
+    assert seen == []
+
+
+def test_503_retry_after_is_rate_limited_but_uncertain():
+    def handler(request):
+        return httpx.Response(503, json={}, headers={"Retry-After": "7"})
+
+    with pytest.raises(UncertainError) as error:
+        client_for(handler).me()
+    assert error.value.code == ExitCode.RATE_LIMITED
+    assert "retry after 7 seconds" in error.value.message
+
+
+@pytest.mark.parametrize("value", ["soon", "Wed, 21 Oct 2026 07:28:00 GMT", "-5", "9" * 12])
+def test_503_with_unusable_retry_after_is_api_failure(value):
+    def handler(request):
+        return httpx.Response(503, json={}, headers={"Retry-After": value})
+
+    with pytest.raises(UncertainError) as error:
+        client_for(handler).me()
+    assert error.value.code == ExitCode.API_FAILURE

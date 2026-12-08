@@ -42,16 +42,18 @@ Verify what exists before building anything. See [API_INTEGRATION.md](API_INTEGR
 
 ## M2: Package foundation
 
-- [ ] `pyproject.toml` with metadata, Python version, console-script entry point
-- [ ] `src/irondome/` layout
-- [ ] Typer app with `--help` and `--version`
+- [x] `pyproject.toml` with metadata, Python version, console-script entry point
+- [x] `src/irondome_cli/` layout (renamed from `src/irondome/` by ADR 0001)
+- [x] Typer app with `--help` and `--version`
 - [ ] Rich output helpers and `--json` / `--no-color` / `--verbose` global options
 - [ ] Configuration precedence (flag, env var, config file, default)
-- [ ] Credential provider abstraction (env var first; keyring evaluated)
-- [ ] Error mapping and stable exit codes
-- [ ] pytest setup and GitHub Actions CI (lint, test, build)
+- [x] Credential provider abstraction (env var first; keyring evaluated)
+- [x] Error mapping and stable exit codes
+- [x] pytest setup and GitHub Actions CI (lint, test, build)
 
 **Exit:** CI is green and `irondome-cli --help` / `irondome-cli --version` work after a clean install.
+
+_Status: `--json`, `--no-color` and `--verbose` work (see CLI_COMMANDS.md). Still open: Rich output helpers (output is plain text; Rich only renders help and usage errors) and a general configuration-precedence chain (flag, env var, config file, default): `irondome_cli.config` reads `config.json`, but only the `animation` setting uses it today._
 
 ## M3: MVP: `irondome-cli check`
 
@@ -109,13 +111,15 @@ _Status: the CLI side is built and tested against a mocked server, and was run e
 
 Applies before every release.
 
-- [ ] Windows, macOS, Linux test matrix passes
-- [ ] Security checklist in [SECURITY.md](SECURITY.md) passes
-- [ ] Build wheel and sdist; verify contents contain no secrets or local files
-- [ ] Clean-environment install test
+- [x] Windows, macOS, Linux test matrix passes
+- [x] Security checklist in [SECURITY.md](SECURITY.md) passes
+- [x] Build wheel and sdist; verify contents contain no secrets or local files
+- [x] Clean-environment install test
 - [ ] Publish to TestPyPI and verify install, README rendering, entry point
-- [ ] Changelog and license present
+- [ ] Changelog and license present (changelog done; LICENSE file missing, the maintainers must choose it)
 - [ ] **Explicit maintainer approval for production release**
 - [ ] Publish to PyPI (prefer Trusted Publishing), tag, and write release notes
 
 **Exit:** Released with maintainer approval. Passing CI alone does not authorize publication.
+
+_Status: prep done locally and recorded in [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md). Nothing is published. Blocked on the SDK reaching PyPI, a LICENSE decision, the backend deploy and a live `check`, then maintainer approval._

@@ -101,6 +101,16 @@ For secrets, do not silently fall back to plaintext config files. Prefer explici
 | `keys create` / `keys revoke` | A definite HTTP answer (including 503 `key_management_not_configured`) is not ambiguous. Only network errors, timeouts and 5xx without a definite code report "outcome unknown" and point to `keys list` |
 | Cancelled revoke | Exits 1 with "Cancelled" (not invalid input) |
 
+## Decisions made with the startup animation
+
+| Decision | Outcome |
+|---|---|
+| Hand-rolled ANSI instead of Rich | Deliberate: the animation is stdlib-only (no new dependency) and needs per-frame in-place redraw, which Rich's static rendering does not offer. Rich still renders help and usage errors |
+| Config file | First use of `config.json` in the user config folder, read by `irondome_cli.config`. Precedence for a setting is flag, environment variable, config file, default. The only setting today is `animation` |
+| Where the gate lives | `sunrise.maybe_play`, so the CLI callback only forwards the flags |
+| Relative cursor moves, not cursor-home | Redraws in place without clearing the screen or overwriting the user's scrollback |
+| `keys create` prints the key directly | Not through `present()`, which would mask it as key-shaped text. The comment in `account_commands.py` explains it; failures still go through `present()` |
+
 ## Decisions still requiring review
 
 - Account authentication flow: the device-flow endpoints are hard-coded pending backend agreement (see [BACKEND_REQUEST_CLI_AUTH.md](BACKEND_REQUEST_CLI_AUTH.md)).

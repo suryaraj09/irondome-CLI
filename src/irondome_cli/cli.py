@@ -56,9 +56,9 @@ def main(
     ),
 ) -> None:
     ctx.obj = {"json": json_output, "no_color": no_color, "verbose": verbose}
-    # Machine-readable or colourless output never gets the intro; neither does a non-terminal.
-    if not (json_output or no_color) and sunrise.should_animate(no_anim):
-        sunrise.play()
+    if no_color:
+        os.environ["NO_COLOR"] = "1"  # honoured by the help and error rendering that follows
+    sunrise.maybe_play(no_anim, json_output=json_output, no_color=no_color)
 
 
 def make_checker(key: Secret, timeout: float | None) -> EmailChecker:
@@ -119,7 +119,12 @@ def check(
     secrets: list[Secret] = []
     outcome = _check(email, key_stdin, timeout, secrets)
     code = present(
-        outcome, as_json=ctx.obj["json"], stdout=sys.stdout, stderr=sys.stderr, secrets=secrets
+        outcome,
+        as_json=ctx.obj["json"],
+        stdout=sys.stdout,
+        stderr=sys.stderr,
+        secrets=secrets,
+        verbose=ctx.obj["verbose"],
     )
     raise typer.Exit(code)
 
@@ -153,7 +158,12 @@ def doctor(
     key = os.environ.get(ENV_VAR, "").strip()
     secrets = [Secret(key)] if key else []
     code = present(
-        outcome, as_json=ctx.obj["json"], stdout=sys.stdout, stderr=sys.stderr, secrets=secrets
+        outcome,
+        as_json=ctx.obj["json"],
+        stdout=sys.stdout,
+        stderr=sys.stderr,
+        secrets=secrets,
+        verbose=ctx.obj["verbose"],
     )
     raise typer.Exit(code)
 
