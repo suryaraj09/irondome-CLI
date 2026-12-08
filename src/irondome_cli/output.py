@@ -4,7 +4,7 @@ import json
 from collections.abc import Iterable
 from typing import TextIO
 
-from irondome_cli.outcome import Failure, Outcome, Success
+from irondome_cli.outcome import Outcome, Success
 from irondome_cli.secret import Secret, mask_emails, redact
 
 
@@ -27,7 +27,6 @@ def present(
         print(redact(text, secrets), file=stdout)
         return int(outcome.code)
 
-    assert isinstance(outcome, Failure)
     if as_json:
         body = {"error": {"code": outcome.code.name, "message": outcome.message}}
         print(redact(mask_emails(json.dumps(body, indent=2, sort_keys=True)), secrets), file=stderr)

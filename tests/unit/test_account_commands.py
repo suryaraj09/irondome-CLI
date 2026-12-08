@@ -232,6 +232,23 @@ def test_create_definite_rejection_is_not_unknown(env):
     assert "unknown" not in result.stderr
 
 
+def test_create_503_not_configured_is_definite_not_unknown(env):
+    env.routes[("POST", "/api/keys")] = (503, {"error": {"code": "key_management_not_configured"}})
+    result = runner.invoke(app, ["keys", "create", "--name", "ci"])
+    assert result.exit_code == ExitCode.API_FAILURE
+    assert "unknown" not in result.stderr and "not configured" in result.stderr
+
+
+def test_create_json_redacts_everything_but_the_new_key(env):
+    leak = "dome_acct_v1.leakpay.leaksig"
+    body = {"id": KEY_ID, "name": f"n {leak}", "api_key": NEW_KEY}
+    env.routes[("POST", "/api/keys")] = (201, body)
+    result = runner.invoke(app, ["--json", "keys", "create", "--name", "ci"])
+    body = json.loads(result.stdout)
+    assert body["api_key"] == NEW_KEY and "leakpay" not in result.stdout
+    assert "leakpay" not in result.stderr
+
+
 def test_create_validates_input_before_request(env):
     for args in (["--name", " "], ["--name", "x", "--expires-days", "0"]):
         assert runner.invoke(app, ["keys", "create", *args]).exit_code == ExitCode.INVALID_INPUT
@@ -263,6 +280,17 @@ def test_revoke_with_yes(env):
     assert "revocation_pending" in result.stdout and "Takes up to 5 minutes." in result.stdout
 
 
+@pytest.mark.parametrize(
+    "outcome", [(503, {}), (500, {}), httpx.ReadTimeout("t"), httpx.ConnectError("c")]
+)
+def test_revoke_ambiguous_failure_says_unknown_and_points_to_list(env, outcome):
+    env.routes[("DELETE", f"/api/keys/{KEY_ID}")] = outcome
+    result = runner.invoke(app, ["keys", "revoke", KEY_ID, "--yes"])
+    assert result.exit_code == ExitCode.API_FAILURE
+    assert "unknown whether the key was revoked" in plain(result.stderr)
+    assert "irondome-cli keys list" in result.stderr
+
+
 @pytest.mark.parametrize("bad", ["ABC", "A" * 32, "../me", "z" * 32])
 def test_revoke_bad_id_sends_nothing(env, bad):
     result = runner.invoke(app, ["keys", "revoke", bad, "--yes"])
@@ -280,7 +308,8 @@ def test_revoke_interactive_yes_and_no(env, monkeypatch):
     monkeypatch.setattr(account_commands, "_stdin_is_tty", lambda: True)
     env.routes[("DELETE", f"/api/keys/{KEY_ID}")] = REVOKED
     no = runner.invoke(app, ["keys", "revoke", KEY_ID], input="n\n")
-    assert no.exit_code == ExitCode.INVALID_INPUT and env.requests == []
+    assert no.exit_code == ExitCode.UNEXPECTED and env.requests == []
+    assert "Cancelled" in no.stderr
     assert KEY_ID in no.stdout  # the prompt names the exact key
     yes = runner.invoke(app, ["keys", "revoke", KEY_ID], input="y\n")
     assert yes.exit_code == 0 and env.count("DELETE", f"/api/keys/{KEY_ID}") == 1

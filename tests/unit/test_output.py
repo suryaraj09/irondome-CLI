@@ -87,3 +87,16 @@ def test_registered_secrets_are_masked_even_when_not_key_shaped():
 def test_success_can_carry_a_non_zero_exit_code_and_still_print_to_stdout():
     code, out, err = run(Success(data={"ok": False}, human="report", code=ExitCode.API_FAILURE))
     assert code == int(ExitCode.API_FAILURE) and out.strip() == "report" and err == ""
+
+
+def test_json_redaction_keeps_the_document_valid_and_removes_the_key():
+    leak = "dome_acct_v1.abcDEF123.sigSIG456"
+    data = {"note": f"key {leak}", "list": [leak, "x"], "k": f"{leak}, tail"}
+    for outcome, stream in (
+        (Success(data=data, human="x"), 1),
+        (Failure(ExitCode.API_FAILURE, f"bad {leak}"), 2),
+    ):
+        _, out, err = run(outcome, as_json=True)
+        text = out if stream == 1 else err
+        assert json.loads(text)
+        assert "abcDEF123" not in text and "sigSIG456" not in text

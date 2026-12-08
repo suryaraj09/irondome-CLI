@@ -4,7 +4,7 @@ Reports never contain credential values, email addresses, usernames or file path
 """
 
 import platform
-from collections.abc import Callable, Mapping
+from collections.abc import Callable
 from typing import Any, Protocol
 
 from irondome_cli import __version__
@@ -40,8 +40,7 @@ def check_runtime(version: _Version) -> Check:
     return Check("python", Status.OK, detail)
 
 
-def check_config(env: Mapping[str, str]) -> Check:
-    del env  # no configuration file or setting is read yet
+def check_config() -> Check:
     return Check(
         "config", Status.OK,
         "No config file is used in this version; settings come from flags and the environment.",
@@ -69,11 +68,14 @@ def check_reachable(probe: Probe, *, offline: bool, timeout: float) -> Check:
 
 
 def run_doctor(checks: list[Check]) -> Success:
-    """Aggregate checks. The report always goes to stdout; the exit code reflects failures."""
+    """Aggregate checks. The report always goes to stdout; the exit code reflects failures
+    (highest specific code wins)."""
     failed = [c for c in checks if c.status is Status.FAIL]
     code = ExitCode.OK
     if failed:
-        code = failed[0].exit_code or ExitCode.UNEXPECTED
+        # Independent of check order: the highest specific code wins; a failure with no
+        # code of its own (python, sdk) exits UNEXPECTED.
+        code = max(c.exit_code or ExitCode.UNEXPECTED for c in failed)
     lines: list[str] = []
     for c in checks:
         lines.append(f"{_SYMBOL[c.status]} {c.name}: {c.detail}")

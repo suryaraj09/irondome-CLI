@@ -14,8 +14,13 @@ _AUTH_CODES = frozenset(
 def _api_error(error: irondome.APIError) -> CheckError:
     if error.code in _AUTH_CODES:
         return CheckError(ExitCode.AUTH_FAILURE, "The API key was rejected.")
-    if error.code == "monthly_quota_exceeded" or error.status_code == 429:
-        message = "Rate limit or quota exceeded."
+    unavailable = error.status_code == 503 and error.retry_after_seconds is not None
+    if error.code == "monthly_quota_exceeded" or error.status_code == 429 or unavailable:
+        message = (
+            "The service is temporarily unavailable."
+            if unavailable
+            else "Rate limit or quota exceeded."
+        )
         if error.retry_after_seconds is not None:
             message += f" Please retry after {error.retry_after_seconds} seconds."
         return CheckError(ExitCode.RATE_LIMITED, message)

@@ -113,7 +113,8 @@ def _error_for(status: int, code: str) -> CheckError:
     if 400 <= status < 500:
         return CheckError(invalid, "The request was rejected.")
     if status == 503 and code == "key_management_not_configured":
-        return UncertainError(api, "API key management is not configured for this account.")
+        # A definite answer: the server did nothing, so the outcome is not ambiguous.
+        return CheckError(api, "API key management is not configured for this account.")
     return UncertainError(api, "The IronDome service failed to complete the request.")
 
 
@@ -207,7 +208,8 @@ class HttpAccountClient:
         return self._call("POST", "/api/keys", json=body)
 
     def revoke_key(self, key_id: str) -> dict[str, Any]:
-        return self._call("DELETE", f"/api/keys/{validate_key_id(key_id)}")
+        # key_id is validated by the command (validate_key_id) before any prompt or request.
+        return self._call("DELETE", f"/api/keys/{key_id}")
 
     def sign_out(self) -> None:
         self._call("POST", "/api/auth/sign-out", json={})
