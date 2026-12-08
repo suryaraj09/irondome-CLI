@@ -1,0 +1,25 @@
+# IronDome CLI
+
+A command-line interface for IronDome's email checks and, once the backend supports it, account and API-key workflows.
+
+## Language
+
+**Email check**:
+A request asking IronDome whether an email address is valid and whether it belongs to a disposable provider.
+_Avoid_: Screening, validation
+
+**Email-check API key**:
+An opaque Bearer credential (`dome_acct_v1.` format) that authorizes email checks only. It cannot call account routes.
+_Avoid_: Token, API token, account key
+
+**Account authentication**:
+Proof of who a person is, used for account details, usage and API-key management. Today it exists only as a browser session; a CLI-capable form does not exist yet.
+_Avoid_: Login (for the concept), session
+
+**Official SDK**:
+The IronDome Python SDK (`irondome-sdk`), which the CLI reuses for email checks rather than reimplementing.
+_Avoid_: Client library, wrapper
+
+**GATES**:
+IronDome's separate Node/TypeScript library for blocking disposable and alias sign-ups. Not part of the CLI.
+_Avoid_: Gateway

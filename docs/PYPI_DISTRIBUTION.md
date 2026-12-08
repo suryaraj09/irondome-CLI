@@ -4,9 +4,11 @@
 
 ## Package identity
 
-Proposed distribution name: irondome  
-Proposed import package: irondome  
-Proposed console command: irondome
+Distribution name: irondome-cli  
+Import package: irondome_cli  
+Console command: irondome-cli
+
+Decided in M1 (see ADR 0001). `irondome` on PyPI belongs to an unrelated product. The name `irondome-cli` is unclaimed and must not be uploaded, even as a placeholder, without explicit release approval.
 
 Before implementation:
 - Check PyPI name availability.
@@ -25,8 +27,8 @@ Suggested validation sequence:
     python -m pip install --upgrade build
     python -m build
     python -m pip install --force-reinstall dist/*.whl
-    irondome --help
-    irondome --version
+    irondome-cli --help
+    irondome-cli --version
 
 Also validate wheel and source distribution contents, clean-environment installation, absence of secrets/local files, supported Python versions, and console entry point behavior.
 

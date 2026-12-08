@@ -13,8 +13,8 @@
 
 | Area | Proposal | Notes |
 |---|---|---|
-| Package name | irondome | Check availability and obtain maintainer approval |
-| Executable | irondome | Proposed command name |
+| Package name | irondome-cli | Decided in M1; `irondome` is taken on PyPI (ADR 0001) |
+| Executable | irondome-cli | Decided in M1; `irondome` is installed by an unrelated vault product (ADR 0001) |
 | CLI framework | Typer | Type-hinted command interface |
 | Terminal formatting | Rich | Tables and readable status output |
 | HTTP client | httpx | Only where SDK does not cover the need |
@@ -50,10 +50,19 @@ For secrets, do not silently fall back to plaintext config files. Prefer explici
 - Use stderr for errors and stdout for successful command data where practical.
 - Define and test stable exit codes before release.
 
+## Decisions made in M1 (2026-12-08)
+
+| Decision | Outcome |
+|---|---|
+| Package / command | `irondome-cli` for both; import package `irondome_cli`. See [ADR 0001](adr/0001-package-and-command-name.md) |
+| Repository | Develop in `suryaraj09/irondome-CLI` for now. The official `IrondomeDev/irondome_cli` repo will replace it later |
+| SDK dependency | Develop against the Python SDK pinned by git commit. The CLI's PyPI release waits until the SDK is published on PyPI, because PyPI rejects direct-URL dependencies (gate in M7) |
+| Python minimum | 3.11+, matching the SDK |
+| Account login | Browser-based login (`irondome-cli login` opens the browser). It needs backend support, so M5 is blocked and out of v0.1. The request to the backend owner is drafted in [BACKEND_REQUEST_CLI_AUTH.md](BACKEND_REQUEST_CLI_AUTH.md) and not yet sent |
+| v0.1 scope | `check`, `doctor`, key from `IRONDOME_API_KEY` or stdin (never an argument), `--json`, stable exit codes. Bulk, keyring, `init`/`sdk setup`, and account commands come later |
+
 ## Decisions still requiring review
 
-- Supported Python versions.
-- Final package and executable names.
 - Account authentication flow.
 - Whether keyring is required, optional, or an extra.
 - Whether a dedicated account API client is needed.

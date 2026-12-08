@@ -30,7 +30,7 @@
 ## Candidate package structure
 
     src/
-      irondome/
+      irondome_cli/
         __init__.py
         main.py
         cli.py

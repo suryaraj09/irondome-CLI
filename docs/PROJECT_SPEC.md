@@ -31,8 +31,8 @@ Build an official developer-facing IronDome CLI distributed through PyPI. It sho
 | Language | Python |
 | Python version | 3.11+ proposed; confirm against SDK |
 | Distribution | PyPI |
-| Package name | irondome, subject to availability and approval |
-| Executable | irondome |
+| Package name | irondome-cli (import package irondome_cli) |
+| Executable | irondome-cli |
 | CLI framework | Typer |
 | Terminal output | Rich |
 | HTTP client | httpx, if needed beyond SDK |
@@ -123,7 +123,7 @@ See ROADMAP.md.
 
 ## 13. Open questions
 
-- Is irondome available and approved as a PyPI distribution name?
+- ~~Is irondome available as a PyPI distribution name?~~ Resolved: no. Using irondome-cli (ADR 0001).
 - Which Python versions does the official SDK support?
 - What is the current email-check SDK/API contract?
 - Does the backend offer a CLI-compatible account-auth flow?

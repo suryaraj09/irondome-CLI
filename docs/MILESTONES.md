@@ -1,0 +1,112 @@
+# IronDome CLI Milestones
+
+Delivery milestones derived from [ROADMAP.md](ROADMAP.md). This is a proposed sequence, not a delivery commitment. Each milestone has a verifiable exit condition.
+
+## Overview
+
+| # | Milestone | Release scope |
+|---|---|---|
+| M0 | Audit and contracts | Pre-work |
+| M1 | Approvals | Pre-work |
+| M2 | Package foundation | First release |
+| M3 | MVP: `irondome-cli check` | First release |
+| M4 | Diagnostics | First release |
+| M5 | Account workflows | Later (blocked on backend) |
+| M6 | Developer experience | Later |
+| M7 | Release readiness | Gate for every release |
+
+The first release is M2 + M3 + M4. M5 can slip without blocking it.
+
+## M0: Audit and contracts
+
+Verify what exists before building anything. See [API_INTEGRATION.md](API_INTEGRATION.md).
+
+- [x] Inspect `IrondomeDev/irondome_cli` (current contents)
+- [x] Inspect `YogeshPandar/irondome-app` (routes, auth middleware, key lifecycle)
+- [x] Inspect `IrondomeDev/sdks`, especially the Python SDK
+- [x] Inspect `IrondomeDev/GATES` integration patterns
+- [x] Complete the capability matrix with source evidence
+- [x] List required backend and SDK changes
+
+**Exit:** No MVP command depends on an assumed endpoint or undocumented auth behavior.
+
+## M1: Approvals
+
+- [x] Agree on MVP command scope
+- [x] Confirm supported Python versions against the SDK
+- [x] Confirm PyPI name availability and maintainer approval for `irondome-cli`
+- [x] Decide repository ownership (this repo vs. `IrondomeDev/irondome_cli`)
+- [x] Approve architecture and security model (approved 2026-12-08)
+
+**Exit:** Maintainers have signed off on scope, naming, and contracts.
+
+## M2: Package foundation
+
+- [ ] `pyproject.toml` with metadata, Python version, console-script entry point
+- [ ] `src/irondome/` layout
+- [ ] Typer app with `--help` and `--version`
+- [ ] Rich output helpers and `--json` / `--no-color` / `--verbose` global options
+- [ ] Configuration precedence (flag, env var, config file, default)
+- [ ] Credential provider abstraction (env var first; keyring evaluated)
+- [ ] Error mapping and stable exit codes
+- [ ] pytest setup and GitHub Actions CI (lint, test, build)
+
+**Exit:** CI is green and `irondome-cli --help` / `irondome-cli --version` work after a clean install.
+
+## M3: MVP: `irondome-cli check`
+
+- [ ] Integrate the official IronDome Python SDK
+- [ ] `irondome-cli check <email>` with human-readable output
+- [ ] `--json` output with a stable schema
+- [ ] Input validation and useful error messages
+- [ ] Tests: missing credentials, invalid input, API failures, timeouts (SDK mocked)
+- [ ] Secrets and full email addresses redacted in logs and errors
+
+**Exit:** `check` works end to end against a mocked SDK, and against the real API using a test key supplied by a maintainer.
+
+## M4: Diagnostics
+
+- [ ] `irondome-cli doctor`: CLI version, Python runtime, config discovery, credential presence (never values), API reachability, SDK version
+- [ ] Remediation hints for each failed check
+- [ ] Output reviewed to confirm it is safe to share
+
+**Exit:** `doctor` output contains no secrets in any mode, including `--verbose`.
+
+## M5: Account workflows
+
+Blocked until the backend provides an approved CLI auth flow and stable API contracts (M0/M1).
+
+- [ ] Agree on account auth flow with backend owners (direction chosen: browser login via device code; request in BACKEND_REQUEST_CLI_AUTH.md, not yet sent). Moved here from M1.
+- [ ] `login`, `logout`, `whoami`
+- [ ] `account` and `usage`
+- [ ] `keys list`, `keys create`, `keys revoke <key-id>`
+- [ ] Confirmation for destructive actions
+- [ ] One-time display of newly created keys
+- [ ] No blind retry of key creation after ambiguous failures
+- [ ] Tests: token expiry, permissions, ambiguous mutation failures, revocation behavior
+
+**Exit:** All account commands pass tests against approved endpoints with no browser-cookie reuse.
+
+## M6: Developer experience
+
+- [ ] Decide whether `init` is in scope
+- [ ] Decide whether `sdk list` / `sdk setup python` is in scope
+- [ ] Examples and CI/automation documentation
+- [ ] Overwrite protection for any generated files
+
+**Exit:** Scope decisions recorded in [TECHNICAL_DECISIONS.md](TECHNICAL_DECISIONS.md); any shipped helper is documented and tested.
+
+## M7: Release readiness
+
+Applies before every release.
+
+- [ ] Windows, macOS, Linux test matrix passes
+- [ ] Security checklist in [SECURITY.md](SECURITY.md) passes
+- [ ] Build wheel and sdist; verify contents contain no secrets or local files
+- [ ] Clean-environment install test
+- [ ] Publish to TestPyPI and verify install, README rendering, entry point
+- [ ] Changelog and license present
+- [ ] **Explicit maintainer approval for production release**
+- [ ] Publish to PyPI (prefer Trusted Publishing), tag, and write release notes
+
+**Exit:** Released with maintainer approval. Passing CI alone does not authorize publication.
