@@ -1,8 +1,8 @@
 # IronDome CLI
 
-Planning and technical documentation for the official IronDome command-line interface.
+Project specification and technical documentation for the official IronDome command-line interface.
 
-**Status:** Planning only. No implementation or PyPI release is included here.
+**Status:** Design and implementation planning. No PyPI release is included.
 
 ## Goal
 
@@ -39,8 +39,6 @@ Create a Python CLI that gives developers terminal access to IronDome capabiliti
 4. Do not invent endpoints, auth flows, scopes, or response schemas.
 5. Do not publish or modify production services without explicit approval.
 
-## Intended workflow
+## Official repository
 
-This is the planning workspace. Development can happen here or in a separate implementation repository. When ready, the work can be transferred to a fork of the official repository and proposed upstream through a Pull Request.
-
-Official target repository: IrondomeDev/irondome_cli.
+The official CLI repository is [IrondomeDev/irondome_cli](https://github.com/IrondomeDev/irondome_cli).
