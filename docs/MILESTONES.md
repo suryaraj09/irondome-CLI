@@ -109,13 +109,15 @@ _Status: the CLI side is built and tested against a mocked server, and was run e
 
 Applies before every release.
 
-- [ ] Windows, macOS, Linux test matrix passes
-- [ ] Security checklist in [SECURITY.md](SECURITY.md) passes
-- [ ] Build wheel and sdist; verify contents contain no secrets or local files
-- [ ] Clean-environment install test
+- [x] Windows, macOS, Linux test matrix passes
+- [x] Security checklist in [SECURITY.md](SECURITY.md) passes
+- [x] Build wheel and sdist; verify contents contain no secrets or local files
+- [x] Clean-environment install test
 - [ ] Publish to TestPyPI and verify install, README rendering, entry point
-- [ ] Changelog and license present
+- [ ] Changelog and license present (changelog done; LICENSE file missing, the maintainers must choose it)
 - [ ] **Explicit maintainer approval for production release**
 - [ ] Publish to PyPI (prefer Trusted Publishing), tag, and write release notes
 
 **Exit:** Released with maintainer approval. Passing CI alone does not authorize publication.
+
+_Status: prep done locally and recorded in [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md). Nothing is published. Blocked on the SDK reaching PyPI, a LICENSE decision, the backend deploy and a live `check`, then maintainer approval._
