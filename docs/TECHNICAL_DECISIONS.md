@@ -91,6 +91,15 @@ For secrets, do not silently fall back to plaintext config files. Prefer explici
 | `keys revoke` | Confirmation required, or `--yes`; refuses without a TTY |
 | Reauthentication | The backend requires a login under an hour old to create or revoke keys. The CLI reports this and asks the user to log in again |
 
+## Decisions made in M6
+
+| Decision | Outcome |
+|---|---|
+| `init` | Not in v0.1. The MVP scope approved in M1 excluded it, and a helper that writes files into a project needs overwrite protection and a clear contract first |
+| `sdk list` / `sdk setup python` | Not in v0.1. The SDK is not on PyPI yet, so there is nothing stable to generate setup instructions for. The docs describe setup instead |
+| Overwrite protection | Not applicable while no command writes project files. Becomes a requirement if `init` is added later |
+| Automation docs | [AUTOMATION.md](AUTOMATION.md): credentials, output and exit-code contract, retries and cost, `doctor` in CI, a GitHub Actions example |
+
 ## Decisions still requiring review
 
 - Account authentication flow.

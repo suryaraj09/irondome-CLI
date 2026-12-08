@@ -30,6 +30,8 @@ Create a Python CLI that gives developers terminal access to IronDome capabiliti
 - [API and SDK audit](docs/API_INTEGRATION.md)
 - [PyPI distribution](docs/PYPI_DISTRIBUTION.md)
 - [Roadmap](docs/ROADMAP.md)
+- [Milestones](docs/MILESTONES.md)
+- [Scripts and CI](docs/AUTOMATION.md)
 
 ## Important boundaries
 
