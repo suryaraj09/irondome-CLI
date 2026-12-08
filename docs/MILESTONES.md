@@ -42,16 +42,18 @@ Verify what exists before building anything. See [API_INTEGRATION.md](API_INTEGR
 
 ## M2: Package foundation
 
-- [ ] `pyproject.toml` with metadata, Python version, console-script entry point
-- [ ] `src/irondome/` layout
-- [ ] Typer app with `--help` and `--version`
+- [x] `pyproject.toml` with metadata, Python version, console-script entry point
+- [x] `src/irondome_cli/` layout (renamed from `src/irondome/` by ADR 0001)
+- [x] Typer app with `--help` and `--version`
 - [ ] Rich output helpers and `--json` / `--no-color` / `--verbose` global options
 - [ ] Configuration precedence (flag, env var, config file, default)
-- [ ] Credential provider abstraction (env var first; keyring evaluated)
-- [ ] Error mapping and stable exit codes
-- [ ] pytest setup and GitHub Actions CI (lint, test, build)
+- [x] Credential provider abstraction (env var first; keyring evaluated)
+- [x] Error mapping and stable exit codes
+- [x] pytest setup and GitHub Actions CI (lint, test, build)
 
 **Exit:** CI is green and `irondome-cli --help` / `irondome-cli --version` work after a clean install.
+
+_Status: `--json`, `--no-color` and `--verbose` work (see CLI_COMMANDS.md). Still open: Rich output helpers (output is plain text; Rich only renders help and usage errors) and the configuration-precedence chain (flag, env var, config file, default); there is no config file yet._
 
 ## M3: MVP: `irondome-cli check`
 
