@@ -4,26 +4,25 @@ This is a proposed sequence, not a delivery commitment.
 
 ## Phase 0: Repository and API audit
 
-- [ ] Inspect current CLI repository.
-- [ ] Inspect IronDome application/backend.
-- [ ] Inspect official SDKs, especially Python.
-- [ ] Inspect GATES integration patterns.
-- [ ] Verify routes, auth middleware, schemas, and tests.
-- [ ] Complete capability matrix in API_INTEGRATION.md.
-- [ ] Identify backend and SDK changes.
-- [ ] Confirm package naming and maintainer ownership.
+- [x] Inspect current CLI repository.
+- [x] Inspect IronDome application/backend.
+- [x] Inspect official SDKs, especially Python.
+- [x] Inspect GATES integration patterns.
+- [x] Verify routes, auth middleware, schemas, and tests.
+- [x] Complete capability matrix in API_INTEGRATION.md.
+- [x] Identify backend and SDK changes.
+- [x] Confirm package naming and maintainer ownership.
 
 **Exit condition:** No MVP command depends on an assumed endpoint or undocumented auth behavior.
 
 ## Phase 1: Product and architecture approval
 
-- [ ] Agree on MVP command scope.
-- [ ] Confirm supported Python versions.
-- [ ] Confirm package and executable names.
-- [ ] Agree on account auth flow with backend owners.
+- [x] Agree on MVP command scope.
+- [x] Confirm supported Python versions.
+- [x] Confirm package and executable names.
 - [ ] Confirm API-key lifecycle and permissions.
-- [ ] Approve architecture and security model.
-- [ ] Decide repository ownership and contribution workflow.
+- [x] Approve architecture and security model. (approved 2026-12-08)
+- [x] Decide repository ownership and contribution workflow.
 
 **Exit condition:** Product and backend contracts are approved.
 
@@ -48,6 +47,7 @@ This is a proposed sequence, not a delivery commitment.
 
 Proceed only after backend support is confirmed.
 
+- [ ] Agree on account auth flow with backend owners. (moved from Phase 1)
 - [ ] Implement approved CLI login flow.
 - [ ] Implement logout and whoami.
 - [ ] Implement account and usage commands.
@@ -77,7 +77,7 @@ Proceed only after backend support is confirmed.
 ## MVP recommendation
 
 Start with the smallest useful, verifiable product:
-1. irondome check <email>, powered by the official Python SDK.
+1. irondome-cli check <email>, powered by the official Python SDK.
 2. Clear credential configuration.
 3. JSON output and stable exit behavior.
 4. doctor for troubleshooting.

@@ -4,9 +4,9 @@ This document describes a candidate user experience. It does not assert that all
 
 ## Authentication
 
-    irondome login
-    irondome logout
-    irondome whoami
+    irondome-cli login
+    irondome-cli logout
+    irondome-cli whoami
 
 Authenticate using a backend-supported CLI flow, remove locally stored credentials, and show the authenticated account without exposing tokens.
 
@@ -14,8 +14,8 @@ Authenticate using a backend-supported CLI flow, remove locally stored credentia
 
 ## Account and usage
 
-    irondome account
-    irondome usage
+    irondome-cli account
+    irondome-cli usage
 
 Show account information and usage/quota details where supported.
 
@@ -23,9 +23,9 @@ Show account information and usage/quota details where supported.
 
 ## API keys
 
-    irondome keys list
-    irondome keys create
-    irondome keys revoke <key-id>
+    irondome-cli keys list
+    irondome-cli keys create
+    irondome-cli keys revoke <key-id>
 
 Show metadata, not existing secret values. If the backend returns a new key secret, display it only once. Confirm revocation and explain any propagation delay.
 
@@ -33,8 +33,8 @@ Show metadata, not existing secret values. If the backend returns a new key secr
 
 ## Email check
 
-    irondome check <email>
-    irondome check <email> --json
+    irondome-cli check <email>
+    irondome-cli check <email> --json
 
 Use the official IronDome Python SDK wherever possible. Provide concise human output and stable JSON output.
 
@@ -42,20 +42,20 @@ Use the official IronDome Python SDK wherever possible. Provide concise human ou
 
 ## Project setup
 
-    irondome init
+    irondome-cli init
 
 Potentially detect project type and generate minimal, reviewable configuration or setup guidance. Never overwrite existing files without explicit confirmation. Scope this after reviewing SDK and GATES patterns.
 
 ## SDK helpers
 
-    irondome sdk list
-    irondome sdk setup python
+    irondome-cli sdk list
+    irondome-cli sdk setup python
 
 Potentially list supported SDKs and provide Python setup guidance. Avoid duplicating existing SDK functionality.
 
 ## Diagnostics
 
-    irondome doctor
+    irondome-cli doctor
 
 Potential checks: CLI version, Python runtime, configuration discovery, credential presence without values, API reachability, SDK import/version, and remediation hints. Output must be safe to share.
 

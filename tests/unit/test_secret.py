@@ -1,0 +1,27 @@
+from irondome_cli.secret import Secret, redact
+
+
+def test_secret_never_shows_value_in_repr_or_str():
+    s = Secret("dome_acct_v1.payload.sig")
+    assert "payload" not in repr(s)
+    assert "payload" not in str(s)
+    assert f"{s}" == "****"
+
+
+def test_reveal_returns_the_value():
+    assert Secret("abc").reveal() == "abc"
+
+
+def test_redact_masks_registered_secrets():
+    s = Secret("hunter2hunter2")
+    assert redact("key is hunter2hunter2!", [s]) == "key is ****!"
+
+
+def test_redact_masks_irondome_key_patterns_without_registration():
+    text = "failed with dome_acct_v1.abcDEF123.sigSIG456 today"
+    assert "abcDEF123" not in redact(text)
+    assert redact(text).count("****") == 1
+
+
+def test_redact_leaves_plain_text_alone():
+    assert redact("nothing secret here") == "nothing secret here"

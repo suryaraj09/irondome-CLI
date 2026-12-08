@@ -12,7 +12,7 @@ Create a Python CLI that gives developers terminal access to IronDome capabiliti
 
 - Language: Python
 - Distribution: PyPI
-- Proposed package and executable: irondome (verify PyPI availability and maintainer approval)
+- Package: irondome-cli (import package: irondome_cli; command: irondome-cli). See [ADR 0001](docs/adr/0001-package-and-command-name.md).
 - CLI framework: Typer
 - Terminal output: Rich
 - HTTP client: httpx, where the official SDK does not cover the use case
