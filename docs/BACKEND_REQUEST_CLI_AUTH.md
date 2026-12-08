@@ -2,7 +2,7 @@
 
 **To:** backend owner 
 **From:** IronDome CLI project
-**Status:** Draft. Not sent.
+**Status:** Draft. Not sent. A reference implementation of this proposal is prepared and tested locally; it is to be offered to the backend owner as a draft pull request.
 
 ## What we want
 
@@ -22,11 +22,9 @@ The only way to script the account routes today is to copy a browser cookie and 
 
 ## Proposed flow
 
-**Primary: loopback redirect with PKCE.** The CLI starts a listener on `127.0.0.1`, opens the browser to an authorize page, and receives a one-time code on redirect, which it exchanges for a token.
+**Device authorization (RFC 8628).** The CLI requests a code, shows it, and opens the user's browser to an approval page behind the existing sign-in. The user confirms the code matches their terminal and approves; the CLI, which has been polling, receives a token. This works on headless machines and over SSH, and the browser opens automatically when there is one.
 
-**Fallback: device authorization** (for SSH and headless machines). The CLI shows a short code, the user enters it on a web page, and the CLI polls until approved.
-
-Either flow ends at a page that says "Authorize IronDome CLI?" behind the existing sign-in.
+A loopback redirect with PKCE would also work, but the device flow needs less custom security code and the auth library already provides it.
 
 ## What the backend needs
 

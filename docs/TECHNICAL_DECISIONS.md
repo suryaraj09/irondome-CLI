@@ -80,6 +80,17 @@ For secrets, do not silently fall back to plaintext config files. Prefer explici
 | Reachability | Calls the SDK's unauthenticated health endpoint with a placeholder key, so the real key is never sent. `--offline` skips it |
 | Safe to share | Reports contain no key, email address, username or path. Credentials are shown only as set / not set |
 
+## Decisions made in M5 (CLI side)
+
+| Decision | Outcome |
+|---|---|
+| Login | Device flow. The CLI prints a code and opens the browser. The app URL is required (`--app-url` or `IRONDOME_APP_URL`) and must be https, or http://localhost for development. No default is hard-coded |
+| Token storage | OS keyring by default. An explicit `--store file` writes a 0600 file. `IRONDOME_ACCOUNT_TOKEN` is a read-only source for CI. Tokens are never printed or logged |
+| Token reach | Account token for `me`, usage and key routes only, enforced by the backend |
+| `keys create` | One attempt, never retried. On an ambiguous failure it reports that the outcome is unknown and points to `keys list`. The key is printed once and never stored |
+| `keys revoke` | Confirmation required, or `--yes`; refuses without a TTY |
+| Reauthentication | The backend requires a login under an hour old to create or revoke keys. The CLI reports this and asks the user to log in again |
+
 ## Decisions still requiring review
 
 - Account authentication flow.

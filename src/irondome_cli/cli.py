@@ -6,7 +6,7 @@ from typing import Annotated
 
 import typer
 
-from irondome_cli import __version__
+from irondome_cli import __version__, account_commands
 from irondome_cli.credentials import (
     ENV_VAR,
     MissingCredentialsError,
@@ -136,3 +136,6 @@ def doctor(
         outcome, as_json=ctx.obj["json"], stdout=sys.stdout, stderr=sys.stderr, secrets=secrets
     )
     raise typer.Exit(code)
+
+
+account_commands.register(app)
