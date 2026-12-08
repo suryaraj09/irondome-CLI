@@ -1,4 +1,4 @@
-from irondome_cli.secret import Secret, redact
+from irondome_cli.secret import Secret, mask_emails, redact
 
 
 def test_secret_never_shows_value_in_repr_or_str():
@@ -25,3 +25,12 @@ def test_redact_masks_irondome_key_patterns_without_registration():
 
 def test_redact_leaves_plain_text_alone():
     assert redact("nothing secret here") == "nothing secret here"
+
+
+def test_mask_emails_hides_addresses_but_keeps_other_text():
+    assert mask_emails("could not check alice@example.com today") == "could not check **** today"
+    assert mask_emails("no address here") == "no address here"
+
+
+def test_mask_emails_handles_several_addresses():
+    assert mask_emails("a@b.co and c.d+e@f.org") == "**** and ****"

@@ -61,6 +61,16 @@ For secrets, do not silently fall back to plaintext config files. Prefer explici
 | Account login | Browser-based login (`irondome-cli login` opens the browser). It needs backend support, so M5 is blocked and out of v0.1. The request to the backend owner is drafted in [BACKEND_REQUEST_CLI_AUTH.md](BACKEND_REQUEST_CLI_AUTH.md) and not yet sent |
 | v0.1 scope | `check`, `doctor`, key from `IRONDOME_API_KEY` or stdin (never an argument), `--json`, stable exit codes. Bulk, keyring, `init`/`sdk setup`, and account commands come later |
 
+## Decisions made in M3
+
+| Decision | Outcome |
+|---|---|
+| Disposable result | A successful check exits 0 even when the address is disposable. Scripts read `disposable` in the `--json` output |
+| Key input | `IRONDOME_API_KEY` or `--key-stdin`. Never a command-line argument |
+| Errors | Messages are fixed strings. They never contain the key, a raw response, or the address being checked. Registered secrets and email addresses are masked on every error path |
+| SDK client | One client per check, always closed. The SDK is pinned by git commit, so the CLI cannot be released to PyPI until the SDK is published (M7 gate) |
+| Retries | None. The SDK does not retry, since a retry may bill again |
+
 ## Decisions still requiring review
 
 - Account authentication flow.

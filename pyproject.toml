@@ -12,6 +12,9 @@ license = { text = "MIT" }
 dependencies = [
   "typer>=0.12",
   "rich>=13",
+  # Not on PyPI yet: pinned to the javascript/v0.2.0 tag commit, the documented install.
+  # PyPI rejects direct references, so releasing irondome-cli waits for the SDK release (M7).
+  "irondome-sdk @ git+https://github.com/IrondomeDev/sdks.git@be062e9ecb82b5f5683b6d1fe283532f70db805f#subdirectory=python",
 ]
 
 [project.optional-dependencies]
@@ -22,6 +25,9 @@ dev = [
 
 [project.scripts]
 irondome-cli = "irondome_cli.cli:app"
+
+[tool.hatch.metadata]
+allow-direct-references = true
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/irondome_cli"]

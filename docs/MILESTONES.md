@@ -55,14 +55,16 @@ Verify what exists before building anything. See [API_INTEGRATION.md](API_INTEGR
 
 ## M3: MVP: `irondome-cli check`
 
-- [ ] Integrate the official IronDome Python SDK
-- [ ] `irondome-cli check <email>` with human-readable output
-- [ ] `--json` output with a stable schema
-- [ ] Input validation and useful error messages
-- [ ] Tests: missing credentials, invalid input, API failures, timeouts (SDK mocked)
-- [ ] Secrets and full email addresses redacted in logs and errors
+- [x] Integrate the official IronDome Python SDK
+- [x] `irondome-cli check <email>` with human-readable output
+- [x] `--json` output with a stable schema
+- [x] Input validation and useful error messages
+- [x] Tests: missing credentials, invalid input, API failures, timeouts (SDK mocked)
+- [x] Secrets and full email addresses redacted in logs and errors
 
 **Exit:** `check` works end to end against a mocked SDK, and against the real API using a test key supplied by a maintainer.
+
+_Status: all items done and tested against a mocked SDK. Not yet run against the real API: needs a maintainer-supplied key._
 
 ## M4: Diagnostics
 

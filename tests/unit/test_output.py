@@ -3,6 +3,7 @@ import json
 
 from irondome_cli.outcome import ExitCode, Failure, Success
 from irondome_cli.output import present
+from irondome_cli.secret import Secret
 
 
 def run(outcome, as_json=False):
@@ -57,3 +58,27 @@ def test_exit_codes_are_distinct_and_stable():
         "API_FAILURE": 5,
         "RATE_LIMITED": 6,
     }
+
+
+def test_failure_text_masks_email_addresses_in_both_modes():
+    outcome = Failure(ExitCode.API_FAILURE, "lookup failed for alice@example.com")
+    for as_json in (False, True):
+        _, out, err = run(outcome, as_json=as_json)
+        assert "alice@example.com" not in out + err
+
+
+def test_success_output_keeps_the_email_the_user_asked_about():
+    _, out, _ = run(Success(data={"email": "alice@example.com"}, human="alice@example.com: ok"))
+    assert "alice@example.com" in out
+
+
+def test_registered_secrets_are_masked_even_when_not_key_shaped():
+    key = Secret("plain-key-without-prefix")
+    for outcome in (
+        Failure(ExitCode.API_FAILURE, "rejected plain-key-without-prefix"),
+        Success(data={"echo": "plain-key-without-prefix"}, human="plain-key-without-prefix"),
+    ):
+        for as_json in (False, True):
+            out, err = io.StringIO(), io.StringIO()
+            present(outcome, as_json=as_json, stdout=out, stderr=err, secrets=[key])
+            assert "plain-key-without-prefix" not in out.getvalue() + err.getvalue()
