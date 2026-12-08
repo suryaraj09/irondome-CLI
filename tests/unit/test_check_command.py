@@ -46,7 +46,7 @@ def test_success_human_output(fake: FakeChecker):
     result = runner.invoke(app, ["check", "a@b.com"], env={ENV_VAR: KEY})
     assert result.exit_code == 0
     assert "a@b.com: not disposable" in result.stdout
-    assert fake.calls == [("a@b.com", None)]
+    assert fake.calls == [("a@b.com", 5.0)]
 
 
 def test_json_output_has_stable_keys(fake: FakeChecker):
@@ -155,3 +155,14 @@ def test_key_in_any_format_is_masked_if_an_error_mentions_it(monkeypatch: pytest
     result = runner.invoke(app, ["check", "a@b.com"], env={ENV_VAR: odd_key})
     assert result.exit_code == int(ExitCode.API_FAILURE)
     assert odd_key not in result.stdout + result.stderr
+
+
+def test_checker_construction_failure_is_a_safe_unexpected_error(monkeypatch):
+    def boom(key, timeout):
+        raise ImportError("secret detail dome_acct_v1.a.b")
+
+    monkeypatch.setattr("irondome_cli.cli.make_checker", boom)
+    monkeypatch.delenv(ENV_VAR, raising=False)
+    result = runner.invoke(app, ["check", "a@b.com"], env={ENV_VAR: KEY})
+    assert result.exit_code == ExitCode.UNEXPECTED
+    assert "Traceback" not in result.output and "secret detail" not in result.output

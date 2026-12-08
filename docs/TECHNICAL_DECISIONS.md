@@ -29,7 +29,7 @@
 - Keep runtime dependencies small.
 - Prefer the official IronDome Python SDK for email-check operations.
 - Avoid duplicating SDK behavior.
-- Evaluate keyring support on Windows, macOS, and Linux before making it mandatory.
+- keyring and httpx are mandatory runtime dependencies as of M5 (account token storage and the account API client). Where no system keyring exists, `login --store file` is the explicit fallback.
 - Use maintained dependencies and document compatibility.
 
 ## Configuration precedence proposal
@@ -75,7 +75,8 @@ For secrets, do not silently fall back to plaintext config files. Prefer explici
 
 | Decision | Outcome |
 |---|---|
-| Report | `doctor` always prints its report to stdout. The exit code is the first failing check's code (credentials 3, API 5, otherwise 1) |
+| Report | `doctor` always prints its report to stdout. Exit code: the highest specific code among failed checks (API 5), independent of check order; a failed python or sdk check exits 1 |
+| Credentials | A missing `IRONDOME_API_KEY` is a warning, not a failure: `doctor` has no `--key-stdin`, and a key may legitimately arrive that way when running `check` |
 | Shape | Each module reports its own health as a `Check`; `doctor` only aggregates |
 | Reachability | Calls the SDK's unauthenticated health endpoint with a placeholder key, so the real key is never sent. `--offline` skips it |
 | Safe to share | Reports contain no key, email address, username or path. Credentials are shown only as set / not set |
@@ -100,9 +101,16 @@ For secrets, do not silently fall back to plaintext config files. Prefer explici
 | Overwrite protection | Not applicable while no command writes project files. Becomes a requirement if `init` is added later |
 | Automation docs | [AUTOMATION.md](AUTOMATION.md): credentials, output and exit-code contract, retries and cost, `doctor` in CI, a GitHub Actions example |
 
+## Other decisions (review fixes)
+
+| Decision | Outcome |
+|---|---|
+| `check` timeout | Default 5 seconds (the SDK client default), overridable with `--timeout` |
+| 503 with `Retry-After` | Exit 6 (rate limited) with the retry hint; a 503 without it exits 5 |
+| `keys create` / `keys revoke` | A definite HTTP answer (including 503 `key_management_not_configured`) is not ambiguous. Only network errors, timeouts and 5xx without a definite code report "outcome unknown" and point to `keys list` |
+| Cancelled revoke | Exits 1 with "Cancelled" (not invalid input) |
+
 ## Decisions still requiring review
 
-- Account authentication flow.
-- Whether keyring is required, optional, or an extra.
-- Whether a dedicated account API client is needed.
+- Account authentication flow: the device-flow endpoints are hard-coded pending backend agreement (see [BACKEND_REQUEST_CLI_AUTH.md](BACKEND_REQUEST_CLI_AUTH.md)).
 - MVP command scope.

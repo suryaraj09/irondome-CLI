@@ -62,28 +62,31 @@ Verify what exists before building anything. See [API_INTEGRATION.md](API_INTEGR
 - [x] Tests: missing credentials, invalid input, API failures, timeouts (SDK mocked)
 - [x] Secrets and full email addresses redacted in logs and errors
 
+- [ ] Run against the real API with a test key supplied by a maintainer
+
 **Exit:** `check` works end to end against a mocked SDK, and against the real API using a test key supplied by a maintainer.
 
-_Status: all items done and tested against a mocked SDK. Not yet run against the real API: needs a maintainer-supplied key._
+_Status: all code items done and tested against a mocked SDK. The real-API run has not happened: it needs a maintainer-supplied key, so the exit condition is not yet met._
 
 ## M4: Diagnostics
 
-- [x] `irondome-cli doctor`: CLI version, Python runtime, config discovery, credential presence (never values), API reachability, SDK version
+- [x] `irondome-cli doctor`: CLI version, Python runtime, credential presence (never values), API reachability, SDK version
+- [ ] Config discovery (no config file exists yet; `doctor` only reports that none is used)
 - [x] Remediation hints for each failed check
 - [x] Output reviewed to confirm it is safe to share
 
 **Exit:** `doctor` output contains no secrets in any mode, including `--verbose`.
 
-_Status: done. The reachability check calls the SDK's unauthenticated health endpoint with a placeholder key, so the real key is never sent. `--offline` skips it. Exit code: the first failing check's code (credentials 3, API 5, otherwise 1)._
+_Status: done except config discovery. Missing credentials is a warning (a key may arrive via `check --key-stdin`), not a failure. The reachability check calls the SDK's unauthenticated health endpoint with a placeholder key, so the real key is never sent. `--offline` skips it. Exit code: the highest specific code among failed checks (API 5); a failed python or sdk check exits 1._
 
 ## M5: Account workflows
 
 Blocked until the backend provides an approved CLI auth flow and stable API contracts (M0/M1).
 
 - [ ] Agree on account auth flow with backend owners (direction chosen: browser login via device code; request in BACKEND_REQUEST_CLI_AUTH.md, not yet sent). Moved here from M1.
-- [x] `login`, `logout`, `whoami`
-- [x] `account` and `usage`
-- [x] `keys list`, `keys create`, `keys revoke <key-id>`
+- [ ] `login`, `logout`, `whoami` (CLI side built; not working against the live service until the backend change is merged)
+- [ ] `account` and `usage` (same)
+- [ ] `keys list`, `keys create`, `keys revoke <key-id>` (same)
 - [x] Confirmation for destructive actions
 - [x] One-time display of newly created keys
 - [x] No blind retry of key creation after ambiguous failures
@@ -91,7 +94,7 @@ Blocked until the backend provides an approved CLI auth flow and stable API cont
 
 **Exit:** All account commands pass tests against approved endpoints with no browser-cookie reuse.
 
-_Status: the CLI side is built and tested (209 tests) against a mocked server, and was run end to end against the backend change running locally (login, whoami, account, keys create/list/revoke, logout). The backend change is prepared in a fork and not yet merged by the backend owner, so against the live service these commands will not work until it is. Still open: the backend owner's agreement and the backend issues (#49-#53)._
+_Status: the CLI side is built and tested against a mocked server, and was run end to end against the backend change running locally (login, whoami, account, keys create/list/revoke, logout). The backend change is prepared in a fork and not yet merged by the backend owner, so against the live service these commands will not work until it is. Still open: the backend owner's agreement and the backend issues (#49-#53)._
 
 ## M6: Developer experience
 

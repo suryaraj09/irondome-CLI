@@ -10,6 +10,12 @@ This document describes a candidate user experience. It does not assert that all
 
 Authenticate using a backend-supported CLI flow, remove locally stored credentials, and show the authenticated account without exposing tokens.
 
+`login` uses a browser device-code flow and needs `--app-url` (or `IRONDOME_APP_URL`). The token is stored in the OS keyring by default; `--store file` writes a 0600 file under the user config directory instead (readable by any process of the same user; use it only where no keyring exists).
+
+`IRONDOME_ACCOUNT_TOKEN` (with `IRONDOME_APP_URL`) supplies a read-only account token for CI and takes precedence over anything stored.
+
+`logout` signs out on the server (best effort) and always deletes the local token from both the keyring and the token file. It cannot unset `IRONDOME_ACCOUNT_TOKEN`; it warns when that is set.
+
 **Dependency:** Backend owners must approve and support a CLI authentication flow. Do not reuse copied browser cookies.
 
 ## Account and usage
@@ -38,6 +44,10 @@ Show metadata, not existing secret values. If the backend returns a new key secr
 
 Use the official IronDome Python SDK wherever possible. Provide concise human output and stable JSON output.
 
+The key comes from `IRONDOME_API_KEY` or the first line of stdin with `--key-stdin`. `--timeout SECONDS` (default 5, the SDK default; must be > 0) bounds the request.
+
+`--json` writes these keys to stdout: `detector_version`, `disposable`, `email`, `provider`, `reason`, `request_id`, `valid`. Errors go to stderr as `{"error": {"code": NAME, "message": TEXT}}`. A disposable address still exits 0; read `disposable`.
+
 **Dependency:** Audit SDK initialization, input requirements, response fields, and error handling before fixing the command contract.
 
 ## Project setup
@@ -57,7 +67,9 @@ Potentially list supported SDKs and provide Python setup guidance. Avoid duplica
 
     irondome-cli doctor
 
-Potential checks: CLI version, Python runtime, configuration discovery, credential presence without values, API reachability, SDK import/version, and remediation hints. Output must be safe to share.
+Checks: CLI version, Python runtime, credential presence without values, API reachability, SDK version, and remediation hints (no config file is used yet, so there is no configuration discovery). Output must be safe to share.
+
+A missing `IRONDOME_API_KEY` is only a warning, because the key may be passed with `check --key-stdin`. Exit code: 0 when nothing failed; otherwise the highest specific code among failed checks (unreachable API: 5), independent of check order; a failed python or sdk check exits 1.
 
 ## Global options
 
@@ -65,4 +77,4 @@ Candidate options: --json, --no-color, --verbose, --version, and --help. Verbose
 
 ## Exit codes
 
-Define stable categories for success, invalid input, missing credentials, authentication/authorization failure, API/network failure, rate limiting, and unexpected errors. Numeric values should be fixed only when implemented and tested.
+Define stable categories for success, invalid input, missing credentials, authentication/authorization failure, API/network failure, rate limiting, and unexpected errors. Implemented values: 0 ok, 1 unexpected (also a cancelled revoke), 2 invalid input, 3 missing credentials, 4 authentication failure, 5 API/network failure, 6 rate limited (also 503 with `Retry-After`).

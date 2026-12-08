@@ -34,3 +34,9 @@ def test_mask_emails_hides_addresses_but_keeps_other_text():
 
 def test_mask_emails_handles_several_addresses():
     assert mask_emails("a@b.co and c.d+e@f.org") == "**** and ****"
+
+
+def test_key_pattern_stops_at_json_delimiters():
+    from irondome_cli.secret import MASK, redact
+
+    assert redact('{"a": "dome_acct_v1.x.y", "b": 1}') == f'{{"a": "{MASK}", "b": 1}}'

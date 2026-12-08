@@ -21,10 +21,12 @@ from irondome_cli.doctor import (
     check_runtime,
     run_doctor,
 )
-from irondome_cli.email_check import CheckError, EmailChecker, run_check, validate_email
+from irondome_cli.email_check import CheckError, CheckResult, EmailChecker, run_check
 from irondome_cli.outcome import ExitCode, Failure, Outcome
 from irondome_cli.output import present
 from irondome_cli.secret import Secret
+
+DEFAULT_CHECK_TIMEOUT = 5.0  # matches the SDK client default
 
 app = typer.Typer(
     name="irondome-cli",
@@ -67,21 +69,32 @@ def make_probe() -> Probe:
     return probe_health
 
 
+class _LazyChecker:
+    """Resolves the key and builds the real checker on first use, so run_check owns
+    validation (it runs first) and its catch-all also covers checker construction."""
+
+    def __init__(self, key_stdin: bool, timeout: float | None, secrets: list[Secret]) -> None:
+        self._key_stdin = key_stdin
+        self._timeout = timeout
+        self._secrets = secrets
+
+    def check(self, email: str, *, timeout: float | None = None) -> CheckResult:
+        try:
+            key = resolve_email_check_key(
+                env=os.environ, key_stdin=self._key_stdin, stdin=sys.stdin
+            )
+        except MissingCredentialsError as error:
+            raise CheckError(ExitCode.MISSING_CREDENTIALS, str(error)) from None
+        self._secrets.append(key)  # so output redaction knows the key, whatever its format
+        return make_checker(key, self._timeout).check(email, timeout=timeout)
+
+
 def _check(
     email: str, key_stdin: bool, timeout: float | None, secrets: list[Secret]
 ) -> Outcome:
-    try:
-        if timeout is not None and timeout <= 0:
-            raise CheckError(ExitCode.INVALID_INPUT, "--timeout must be greater than 0.")
-        address = validate_email(email)
-        try:
-            key = resolve_email_check_key(env=os.environ, key_stdin=key_stdin, stdin=sys.stdin)
-        except MissingCredentialsError as error:
-            return Failure(ExitCode.MISSING_CREDENTIALS, str(error))
-        secrets.append(key)  # so output redaction knows the key, whatever its format
-        return run_check(address, make_checker(key, timeout), timeout=timeout)
-    except CheckError as error:
-        return Failure(error.code, error.message)
+    if timeout is not None and timeout <= 0:
+        return Failure(ExitCode.INVALID_INPUT, "--timeout must be greater than 0.")
+    return run_check(email, _LazyChecker(key_stdin, timeout, secrets), timeout=timeout)
 
 
 @app.command()
@@ -92,8 +105,9 @@ def check(
         bool, typer.Option("--key-stdin", help="Read the API key from the first line of stdin.")
     ] = False,
     timeout: Annotated[
-        float | None, typer.Option("--timeout", help="Request timeout in seconds (> 0).")
-    ] = None,
+        float | None,
+        typer.Option("--timeout", help="Request timeout in seconds (> 0). Default: 5."),
+    ] = DEFAULT_CHECK_TIMEOUT,
 ) -> None:
     """Check whether an email address is disposable. The key comes from IRONDOME_API_KEY."""
     secrets: list[Secret] = []
@@ -124,7 +138,7 @@ def doctor(
             [
                 check_cli_version(),
                 check_runtime(sys.version_info),
-                check_config(os.environ),
+                check_config(),
                 check_credentials(os.environ),
                 check_sdk(),
                 check_reachable(make_probe(), offline=offline, timeout=timeout),

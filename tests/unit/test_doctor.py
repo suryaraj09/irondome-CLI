@@ -38,11 +38,18 @@ def test_warn_and_skip_do_not_fail_the_run():
     assert outcome.code is ExitCode.OK and outcome.data["ok"] is True
 
 
-def test_first_failing_check_sets_the_exit_code():
-    bad = Check("c", Status.FAIL, "no key", "set it", ExitCode.MISSING_CREDENTIALS)
-    other = Check("n", Status.FAIL, "down", "retry", ExitCode.API_FAILURE)
-    outcome = run_doctor([ok(), bad, other])
-    assert outcome.code is ExitCode.MISSING_CREDENTIALS and outcome.data["ok"] is False
+def test_exit_code_is_the_highest_specific_code_whatever_the_order():
+    auth = Check("c", Status.FAIL, "no key", "set it", ExitCode.MISSING_CREDENTIALS)
+    api = Check("n", Status.FAIL, "down", "retry", ExitCode.API_FAILURE)
+    plain = Check("p", Status.FAIL, "old python", "upgrade")
+    for checks in ([ok(), auth, api], [api, auth], [plain, api], [api, plain]):
+        outcome = run_doctor(checks)
+        assert outcome.code is ExitCode.API_FAILURE and outcome.data["ok"] is False
+
+
+def test_warnings_do_not_fail_the_report():
+    outcome = run_doctor([ok(), Check("w", Status.WARN, "meh", "maybe")])
+    assert outcome.code is ExitCode.OK and outcome.data["ok"] is True
 
 
 def test_failure_without_a_specific_code_uses_unexpected():
@@ -75,14 +82,14 @@ def test_credentials_present_never_shows_the_value():
 
 
 @pytest.mark.parametrize("env", [{}, {ENV_VAR: "   "}])
-def test_credentials_missing_fails_with_hint_and_exit_code(env):
+def test_credentials_missing_warns_without_forcing_an_exit_code(env):
     check = check_credentials(env)
-    assert check.status is Status.FAIL and check.exit_code is ExitCode.MISSING_CREDENTIALS
+    assert check.status is Status.WARN and check.exit_code is None
     assert ENV_VAR in check.hint
 
 
 def test_config_check_reports_environment_only_mode():
-    assert check_config({}).status is Status.OK
+    assert check_config().status is Status.OK
 
 
 def test_reachable_ok_when_probe_succeeds():
@@ -117,7 +124,7 @@ def test_report_is_safe_to_share(monkeypatch):
     checks = [
         check_cli_version(),
         check_runtime(sys.version_info),
-        check_config(os.environ),
+        check_config(),
         check_credentials(os.environ),
         check_reachable(lambda t: None, offline=True, timeout=1),
     ]

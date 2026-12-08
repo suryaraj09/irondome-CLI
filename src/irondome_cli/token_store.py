@@ -38,8 +38,11 @@ class TokenRecord:
     expires_at: float  # unix seconds
 
 
-class TokenStore(Protocol):
+class TokenSource(Protocol):
     def load(self) -> TokenRecord | None: ...
+
+
+class TokenStore(TokenSource, Protocol):
     def save(self, record: TokenRecord) -> None: ...
     def delete(self) -> None: ...
 
@@ -68,7 +71,7 @@ class KeyringStore:
     def __init__(self, backend: Any = None) -> None:
         self._backend = backend
 
-    def _kr(self) -> Any:
+    def _keyring(self) -> Any:
         if self._backend is not None:
             return self._backend
         import keyring
@@ -86,16 +89,16 @@ class KeyringStore:
             raise CheckError(ExitCode.INVALID_INPUT, _NO_STORE) from None
 
     def load(self) -> TokenRecord | None:
-        return _parse(self._guard(lambda: self._kr().get_password(SERVICE, _KEYRING_USER)))
+        return _parse(self._guard(lambda: self._keyring().get_password(SERVICE, _KEYRING_USER)))
 
     def save(self, record: TokenRecord) -> None:
-        self._guard(lambda: self._kr().set_password(SERVICE, _KEYRING_USER, _dump(record)))
+        self._guard(lambda: self._keyring().set_password(SERVICE, _KEYRING_USER, _dump(record)))
 
     def delete(self) -> None:
         from keyring.errors import PasswordDeleteError
 
         try:
-            self._guard(lambda: self._kr().delete_password(SERVICE, _KEYRING_USER))
+            self._guard(lambda: self._keyring().delete_password(SERVICE, _KEYRING_USER))
         except PasswordDeleteError:
             pass  # nothing stored
 
@@ -138,7 +141,8 @@ class FileStore:
 
 
 class AnyStore:
-    """Read and delete across the keyring and the file; used by commands after login."""
+    """Read and delete across the keyring and the file; used by commands after login.
+    It is a TokenSource with delete(), not a TokenStore: login picks one store to save to."""
 
     def __init__(self, stores: list[TokenStore]) -> None:
         self._stores = stores
@@ -152,9 +156,6 @@ class AnyStore:
             if record is not None:
                 return record
         return None
-
-    def save(self, record: TokenRecord) -> None:
-        raise NotImplementedError("login chooses one store explicitly")
 
     def delete(self) -> None:
         errors: list[CheckError] = []
@@ -174,7 +175,7 @@ class Session:
     from_env: bool
 
 
-def resolve_session(env: Mapping[str, str], store: TokenStore, now: float) -> Session:
+def resolve_session(env: Mapping[str, str], store: TokenSource, now: float) -> Session:
     """Env token first (read-only), then the store. Raise CheckError when logged out."""
     env_token = env.get(TOKEN_ENV, "").strip()
     if env_token:

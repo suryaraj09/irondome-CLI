@@ -33,6 +33,11 @@ Create a Python CLI that gives developers terminal access to IronDome capabiliti
 - [Milestones](docs/MILESTONES.md)
 - [Scripts and CI](docs/AUTOMATION.md)
 
+## Credentials
+
+- Email checks: `IRONDOME_API_KEY`, or `check --key-stdin`.
+- Account commands: `irondome-cli login` (keyring by default, `--store file` as an opt-in fallback), or `IRONDOME_ACCOUNT_TOKEN` with `IRONDOME_APP_URL` for CI. `irondome-cli logout` deletes the stored token.
+
 ## Important boundaries
 
 1. Do not assume browser-session authentication is suitable for a CLI.

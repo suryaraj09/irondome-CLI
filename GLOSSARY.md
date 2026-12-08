@@ -1,6 +1,6 @@
 # IronDome CLI
 
-A command-line interface for IronDome's email checks and, once the backend supports it, account and API-key workflows.
+A command-line interface for IronDome's email checks and account and API-key workflows.
 
 ## Language
 
@@ -13,7 +13,7 @@ An opaque Bearer credential (`dome_acct_v1.` format) that authorizes email check
 _Avoid_: Token, API token, account key
 
 **Account authentication**:
-Proof of who a person is, used for account details, usage and API-key management. Today it exists only as a browser session; a CLI-capable form does not exist yet.
+Proof of who a person is, used for account details, usage and API-key management. The CLI obtains it with a browser device-code login (`irondome-cli login`), pending backend agreement on the endpoints; it can also be supplied as `IRONDOME_ACCOUNT_TOKEN`.
 _Avoid_: Login (for the concept), session
 
 **Official SDK**:
