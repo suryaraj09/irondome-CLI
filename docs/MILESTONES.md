@@ -68,11 +68,13 @@ _Status: all items done and tested against a mocked SDK. Not yet run against the
 
 ## M4: Diagnostics
 
-- [ ] `irondome-cli doctor`: CLI version, Python runtime, config discovery, credential presence (never values), API reachability, SDK version
-- [ ] Remediation hints for each failed check
-- [ ] Output reviewed to confirm it is safe to share
+- [x] `irondome-cli doctor`: CLI version, Python runtime, config discovery, credential presence (never values), API reachability, SDK version
+- [x] Remediation hints for each failed check
+- [x] Output reviewed to confirm it is safe to share
 
 **Exit:** `doctor` output contains no secrets in any mode, including `--verbose`.
+
+_Status: done. The reachability check calls the SDK's unauthenticated health endpoint with a placeholder key, so the real key is never sent. `--offline` skips it. Exit code: the first failing check's code (credentials 3, API 5, otherwise 1)._
 
 ## M5: Account workflows
 

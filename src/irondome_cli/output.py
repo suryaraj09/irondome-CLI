@@ -4,7 +4,7 @@ import json
 from collections.abc import Iterable
 from typing import TextIO
 
-from irondome_cli.outcome import ExitCode, Failure, Outcome, Success
+from irondome_cli.outcome import Failure, Outcome, Success
 from irondome_cli.secret import Secret, mask_emails, redact
 
 
@@ -25,7 +25,7 @@ def present(
     if isinstance(outcome, Success):
         text = json.dumps(outcome.data, indent=2, sort_keys=True) if as_json else outcome.human
         print(redact(text, secrets), file=stdout)
-        return int(ExitCode.OK)
+        return int(outcome.code)
 
     assert isinstance(outcome, Failure)
     if as_json:

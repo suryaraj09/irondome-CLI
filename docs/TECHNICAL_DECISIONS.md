@@ -71,6 +71,15 @@ For secrets, do not silently fall back to plaintext config files. Prefer explici
 | SDK client | One client per check, always closed. The SDK is pinned by git commit, so the CLI cannot be released to PyPI until the SDK is published (M7 gate) |
 | Retries | None. The SDK does not retry, since a retry may bill again |
 
+## Decisions made in M4
+
+| Decision | Outcome |
+|---|---|
+| Report | `doctor` always prints its report to stdout. The exit code is the first failing check's code (credentials 3, API 5, otherwise 1) |
+| Shape | Each module reports its own health as a `Check`; `doctor` only aggregates |
+| Reachability | Calls the SDK's unauthenticated health endpoint with a placeholder key, so the real key is never sent. `--offline` skips it |
+| Safe to share | Reports contain no key, email address, username or path. Credentials are shown only as set / not set |
+
 ## Decisions still requiring review
 
 - Account authentication flow.

@@ -82,3 +82,8 @@ def test_registered_secrets_are_masked_even_when_not_key_shaped():
             out, err = io.StringIO(), io.StringIO()
             present(outcome, as_json=as_json, stdout=out, stderr=err, secrets=[key])
             assert "plain-key-without-prefix" not in out.getvalue() + err.getvalue()
+
+
+def test_success_can_carry_a_non_zero_exit_code_and_still_print_to_stdout():
+    code, out, err = run(Success(data={"ok": False}, human="report", code=ExitCode.API_FAILURE))
+    assert code == int(ExitCode.API_FAILURE) and out.strip() == "report" and err == ""

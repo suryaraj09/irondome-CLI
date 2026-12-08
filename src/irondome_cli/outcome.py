@@ -19,6 +19,7 @@ class ExitCode(IntEnum):
 class Success:
     data: dict[str, Any]
     human: str
+    code: ExitCode = ExitCode.OK  # non-zero for a report that succeeded but found problems
 
 
 @dataclass(frozen=True)
