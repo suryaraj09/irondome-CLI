@@ -43,7 +43,8 @@ def check_runtime(version: _Version) -> Check:
 def check_config() -> Check:
     return Check(
         "config", Status.OK,
-        "No config file is used in this version; settings come from flags and the environment.",
+        "Settings come from flags and the environment. The only config-file setting is "
+        '{"animation": false} in config.json in the user config folder.',
     )
 
 

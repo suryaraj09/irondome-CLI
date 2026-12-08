@@ -6,7 +6,7 @@ from typing import Annotated
 
 import typer
 
-from irondome_cli import __version__, account_commands
+from irondome_cli import __version__, account_commands, sunrise
 from irondome_cli.credentials import (
     ENV_VAR,
     MissingCredentialsError,
@@ -48,11 +48,17 @@ def main(
     json_output: bool = typer.Option(False, "--json", help="Machine-readable JSON output."),
     no_color: bool = typer.Option(False, "--no-color", help="Disable colored output."),
     verbose: bool = typer.Option(False, "--verbose", help="More detail. Never disables redaction."),
+    no_anim: bool = typer.Option(
+        False, "--no-anim", help="Skip the startup animation (also: IRONDOME_NO_ANIM=1)."
+    ),
     version: bool = typer.Option(
         False, "--version", callback=_version_callback, is_eager=True, help="Show version and exit."
     ),
 ) -> None:
     ctx.obj = {"json": json_output, "no_color": no_color, "verbose": verbose}
+    # Machine-readable or colourless output never gets the intro; neither does a non-terminal.
+    if not (json_output or no_color) and sunrise.should_animate(no_anim):
+        sunrise.play()
 
 
 def make_checker(key: Secret, timeout: float | None) -> EmailChecker:
