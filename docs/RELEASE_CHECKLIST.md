@@ -3,6 +3,14 @@
 Status of every gate for the first release. Nothing here publishes anything: the last two steps
 need the maintainers' explicit approval.
 
+## Repeatable check
+
+Run `python scripts/release_check.py` (needs `pip install build twine`) before every release build. It
+builds the wheel and sdist, runs `twine check`, confirms the wheel holds only the package, scans both
+archives for keys, private keys, tokens and local paths, and installs the wheel in a clean virtualenv.
+`--release` also fails on the git-pinned SDK reference, which PyPI rejects, so it must pass before
+publishing. Nothing is uploaded.
+
 ## Verified locally (2026-12-08)
 
 | Gate | Result |
