@@ -6,7 +6,9 @@ from collections.abc import Iterable
 MASK = "****"
 
 # IronDome key formats, e.g. dome_acct_v1.<payload>.<signature>
-_KEY_PATTERN = re.compile(r"dome_[a-z]+_v\d+\.[\x21-\x7e]+")
+# The key body stops at quotes, backslashes, commas, closing brackets, whitespace and angle
+# brackets so redacting already-serialised JSON never swallows its structure.
+_KEY_PATTERN = re.compile(r"dome_[a-z]+_v\d+\.[^\s\"'\\,}\]<>]+")
 _EMAIL_PATTERN = re.compile(r"[^\s@<>\"']+@[^\s@<>\"']+\.[^\s@<>\"']+")
 
 

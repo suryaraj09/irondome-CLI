@@ -12,6 +12,7 @@ import time
 import webbrowser
 from collections.abc import Callable
 from datetime import UTC, datetime
+from enum import StrEnum
 from typing import Annotated, Any
 
 import typer
@@ -27,7 +28,7 @@ from irondome_cli.email_check import CheckError
 from irondome_cli.login_flow import run_login
 from irondome_cli.outcome import ExitCode, Failure, Outcome, Success
 from irondome_cli.output import present
-from irondome_cli.secret import Secret
+from irondome_cli.secret import Secret, redact
 from irondome_cli.token_store import (
     APP_URL_ENV,
     TOKEN_ENV,
@@ -53,16 +54,21 @@ def make_client(app_url: str, token: Secret | None) -> AccountApi:
     return HttpAccountClient(app_url, token)
 
 
-def make_store(kind: str | None) -> TokenStore:
-    """kind None: read/delete from every store. 'keyring' or 'file': that one (login)."""
-    if kind == "file":
+class StoreKind(StrEnum):
+    KEYRING = "keyring"
+    FILE = "file"
+
+
+def make_store(kind: StoreKind | None) -> TokenStore | AnyStore:
+    """kind None: read/delete from every store. A StoreKind: that one (login)."""
+    if kind is StoreKind.FILE:
         return FileStore()
-    if kind == "keyring":
+    if kind is StoreKind.KEYRING:
         return KeyringStore()
     return AnyStore([KeyringStore(), FileStore()])
 
 
-def _say(text: str) -> None:
+def _progress(text: str) -> None:
     print(text, file=sys.stderr)
 
 
@@ -72,7 +78,7 @@ def _day(value: Any) -> str:
     return "-" if value is None else str(value)
 
 
-def _val(value: Any, none: str = "-") -> str:
+def _text(value: Any, none: str = "-") -> str:
     return none if value is None else str(value)
 
 
@@ -109,9 +115,9 @@ def _identity(me: dict[str, Any]) -> dict[str, Any]:
 
 def _identity_text(data: dict[str, Any]) -> str:
     return (
-        f"Email:   {_val(data['email'])}\n"
-        f"Account: {_val(data['account_name'])}\n"
-        f"Plan:    {_val(data['plan'])}"
+        f"Email:   {_text(data['email'])}\n"
+        f"Account: {_text(data['account_name'])}\n"
+        f"Plan:    {_text(data['plan'])}"
     )
 
 
@@ -127,7 +133,7 @@ def _account(client: AccountApi) -> Outcome:
     data["capabilities"] = capabilities
     data["public_origin"] = me.get("public_origin")
     data["api_endpoint"] = me.get("api_endpoint")
-    lines = [_identity_text(data), f"API endpoint: {_val(data['api_endpoint'])}", "Capabilities:"]
+    lines = [_identity_text(data), f"API endpoint: {_text(data['api_endpoint'])}", "Capabilities:"]
     lines += [f"  {name}: {value}" for name, value in sorted(capabilities.items())] or ["  none"]
     return Success(data, "\n".join(lines))
 
@@ -138,11 +144,11 @@ def _usage(client: AccountApi, period: str | None) -> Outcome:
     data = client.usage(period)
     human = "\n".join(
         [
-            f"Plan:      {_val(data.get('plan'))}",
-            f"Period:    {_val(data.get('period'))}",
-            f"Used:      {_val(data.get('used'))}",
-            f"Limit:     {_val(data.get('limit'), 'unlimited')}",
-            f"Remaining: {_val(data.get('remaining'), 'unlimited')}",
+            f"Plan:      {_text(data.get('plan'))}",
+            f"Period:    {_text(data.get('period'))}",
+            f"Used:      {_text(data.get('used'))}",
+            f"Limit:     {_text(data.get('limit'), 'unlimited')}",
+            f"Remaining: {_text(data.get('remaining'), 'unlimited')}",
             f"Resets:    {_day(data.get('reset_at'))}",
         ]
     )
@@ -156,11 +162,11 @@ def _keys_table(keys: list[dict[str, Any]]) -> str:
     for key in keys:
         rows.append(
             (
-                _val(key.get("id")),
-                _val(key.get("name")),
-                _val(key.get("tier")),
-                _val(key.get("prefix")),
-                _val(key.get("status")),
+                _text(key.get("id")),
+                _text(key.get("name")),
+                _text(key.get("tier")),
+                _text(key.get("prefix")),
+                _text(key.get("status")),
                 _day(key.get("created_at")),
                 _day(key.get("expires_at")),
             )
@@ -176,9 +182,9 @@ def _keys_list(client: AccountApi) -> Outcome:
     return Success(data, _keys_table(keys if isinstance(keys, list) else []))
 
 
-def _unknown_create(secrets: list[Secret], error: CheckError) -> Failure:
+def _unknown_create() -> Failure:
     return Failure(
-        error.code,
+        ExitCode.API_FAILURE,
         "It is unknown whether the key was created. Run: irondome-cli keys list "
         "before trying again.",
     )
@@ -188,7 +194,7 @@ def _revoke(client: AccountApi, key_id: str) -> Outcome:
     data = client.revoke_key(key_id)
     notice = data.get("propagation_notice")
     note = notice if isinstance(notice, str) else "Revocation is asynchronous and may take time."
-    status = _val(data.get("status"))
+    status = _text(data.get("status"))
     return Success(data, f"Key {key_id}: {status}.\n{note}")
 
 
@@ -211,26 +217,30 @@ def register(app: typer.Typer) -> None:
     ) -> None:
         """Log in through the browser. The token is stored, never printed."""
         try:
-            if store not in ("keyring", "file"):
-                raise CheckError(ExitCode.INVALID_INPUT, "--store must be keyring or file.")
+            try:
+                kind = StoreKind(store)
+            except ValueError:
+                raise CheckError(
+                    ExitCode.INVALID_INPUT, "--store must be keyring or file."
+                ) from None
             raw = app_url or os.environ.get(APP_URL_ENV, "")
             if not raw.strip():
                 raise CheckError(
                     ExitCode.INVALID_INPUT, f"Pass --app-url or set {APP_URL_ENV}."
                 )
             url = validate_app_url(raw)
-            target = make_store(store)
+            target = make_store(kind)
             target.load()  # fail early if the store is unusable
             grant = run_login(
                 make_client(url, None),
                 open_browser=not no_browser,
-                say=_say,
+                say=_progress,
                 sleep=_sleep,
                 clock=_clock,
                 opener=_open_browser,
             )
             target.save(TokenRecord(url, grant.access_token, _clock() + grant.expires_in))
-            where = "the token file" if store == "file" else "the system keyring"
+            where = "the token file" if kind is StoreKind.FILE else "the system keyring"
             outcome: Outcome = Success(
                 {"logged_in": True, "app_url": url, "store": store},
                 f"Logged in to {url}. The token is stored in {where}.",
@@ -311,23 +321,27 @@ def register(app: typer.Typer) -> None:
             secrets.append(session.token)
             client = make_client(session.app_url, session.token)
             data = client.create_key(name.strip(), expires_days)  # exactly one attempt
-        except UncertainError as error:
-            _finish(ctx, _unknown_create(secrets, error), secrets)
+        except UncertainError:
+            _finish(ctx, _unknown_create(), secrets)
         except CheckError as error:
             _finish(ctx, Failure(error.code, error.message), secrets)
         api_key = data.get("api_key")
         if not isinstance(api_key, str) or not api_key:
-            _finish(ctx, _unknown_create(secrets, CheckError(ExitCode.API_FAILURE, "")), secrets)
-        # The key is printed directly: present() would mask it as key-shaped text.
+            _finish(ctx, _unknown_create(), secrets)
+        # The new key is printed directly: present() would mask it as key-shaped text.
+        # Everything else still goes through the redactor.
         if ctx.obj["json"]:
-            print(json.dumps(data, indent=2, sort_keys=True), file=sys.stdout)
+            rest = {**data, "api_key": ""}
+            shown = json.loads(redact(json.dumps(rest, sort_keys=True), secrets))
+            shown["api_key"] = api_key
+            print(json.dumps(shown, indent=2, sort_keys=True), file=sys.stdout)
         else:
             print(api_key, file=sys.stdout)
-        print(
+        note = (
             f"Created key {data.get('id')} ({data.get('name')}). Store it now: it will not be "
-            "shown again.",
-            file=sys.stderr,
+            "shown again."
         )
+        print(redact(note, secrets), file=sys.stderr)
         raise typer.Exit(0)
 
     @keys_app.command("revoke")
@@ -350,8 +364,14 @@ def register(app: typer.Typer) -> None:
                     )
                 prompt = f"Revoke API key {key_id}? Clients using it will stop working."
                 if not typer.confirm(prompt):
-                    raise CheckError(ExitCode.INVALID_INPUT, "Cancelled; the key was not revoked.")
+                    raise CheckError(ExitCode.UNEXPECTED, "Cancelled; the key was not revoked.")
             outcome = _revoke(make_client(session.app_url, session.token), key_id)
+        except UncertainError:
+            outcome = Failure(
+                ExitCode.API_FAILURE,
+                "It is unknown whether the key was revoked. Run: irondome-cli keys list "
+                "to check its status before trying again.",
+            )
         except CheckError as error:
             outcome = Failure(error.code, error.message)
         _finish(ctx, outcome, secrets)

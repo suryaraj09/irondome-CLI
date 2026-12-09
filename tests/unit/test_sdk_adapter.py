@@ -98,6 +98,7 @@ def api(status: int, code: str, rid: str | None = None, retry: int | None = None
         (api(422, "http_error"), ExitCode.INVALID_INPUT),
         (api(500, "internal_error"), ExitCode.API_FAILURE),
         (api(503, "service_unavailable"), ExitCode.API_FAILURE),
+        (api(503, "service_unavailable", None, 12), ExitCode.RATE_LIMITED),
         (irondome.TimeoutError("x"), ExitCode.API_FAILURE),
         (irondome.TransportError("x"), ExitCode.API_FAILURE),
         (irondome.BusyError("x"), ExitCode.API_FAILURE),
@@ -120,6 +121,11 @@ def test_timeout_and_transport_messages_differ() -> None:
 def test_retry_after_only_when_present() -> None:
     assert "retry after 30 seconds" in run(api(429, "monthly_quota_exceeded", None, 30)).message
     assert "retry" not in run(api(429, "monthly_quota_exceeded", None, None)).message.lower()
+
+
+def test_503_with_retry_after_carries_the_hint() -> None:
+    message = run(api(503, "service_unavailable", None, 12)).message
+    assert "retry after 12 seconds" in message
 
 
 def test_generic_api_failure_includes_status_and_request_id() -> None:

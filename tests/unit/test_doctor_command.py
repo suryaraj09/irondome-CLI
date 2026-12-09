@@ -34,9 +34,9 @@ def test_healthy_setup_exits_zero(probe):
     assert probe["calls"] == 1
 
 
-def test_missing_key_exits_3_with_a_hint_on_stdout(probe):
+def test_missing_key_only_warns_with_a_hint_on_stdout(probe):
     result = runner.invoke(app, ["doctor"], env={ENV_VAR: ""})
-    assert result.exit_code == int(ExitCode.MISSING_CREDENTIALS)
+    assert result.exit_code == 0
     assert ENV_VAR in result.stdout and "hint" in result.stdout
 
 

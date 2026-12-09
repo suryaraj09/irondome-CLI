@@ -8,7 +8,6 @@ from collections.abc import Mapping
 from typing import TextIO
 
 from irondome_cli.health import Check, Status
-from irondome_cli.outcome import ExitCode
 from irondome_cli.secret import Secret
 
 ENV_VAR = "IRONDOME_API_KEY"
@@ -46,8 +45,8 @@ def check_credentials(env: Mapping[str, str]) -> Check:
     """Report whether a key is available, never its value."""
     if env.get(ENV_VAR, "").strip():
         return Check("credentials", Status.OK, f"{ENV_VAR} is set.")
+    # Informational: a key may legitimately arrive later through `check --key-stdin`.
     return Check(
-        "credentials", Status.FAIL, f"{ENV_VAR} is not set.",
-        f"Set {ENV_VAR} to your email-check API key, or pass --key-stdin when checking.",
-        ExitCode.MISSING_CREDENTIALS,
+        "credentials", Status.WARN, f"{ENV_VAR} is not set.",
+        f"Set {ENV_VAR} to your email-check API key, unless you pass --key-stdin to check.",
     )
