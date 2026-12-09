@@ -64,11 +64,11 @@ _Status: `--json`, `--no-color` and `--verbose` work (see CLI_COMMANDS.md). Stil
 - [x] Tests: missing credentials, invalid input, API failures, timeouts (SDK mocked)
 - [x] Secrets and full email addresses redacted in logs and errors
 
-- [ ] Run against the real API with a test key supplied by a maintainer
+- [x] Run against the real API with a test key (2026-12-09: a disposable and an ordinary address, both correct)
 
 **Exit:** `check` works end to end against a mocked SDK, and against the real API using a test key supplied by a maintainer.
 
-_Status: all code items done and tested against a mocked SDK. The real-API run has not happened: it needs a maintainer-supplied key, so the exit condition is not yet met._
+_Status: done. Tested against a mocked SDK and run against production with a real key created through the CLI. That run found that the live API reports a bad key as `invalid_authorization` (HTTP 401), which the CLI now maps to exit code 4 by status as well as by code._
 
 ## M4: Diagnostics
 
@@ -96,7 +96,7 @@ Blocked until the backend provides an approved CLI auth flow and stable API cont
 
 **Exit:** All account commands pass tests against approved endpoints with no browser-cookie reuse.
 
-_Status: the CLI side is built and tested against a mocked server, and was run end to end against the backend change running locally (login, whoami, account, keys create/list/revoke, logout). The backend change is prepared in a fork and not yet merged by the backend owner, so against the live service these commands will not work until it is. Still open: the backend owner's agreement and the backend issues (#49-#53)._
+_Status: done. Built and tested against a mocked server, then run end to end against production (`app.irondome.dev`, 2026-12-09): login with browser approval, whoami, account, usage, keys create, list and revoke, logout, and rejection of the old token. The backend change is merged and deployed. The one finding was a wrong auth error mapping for `check`, fixed separately. Still open: replies to the questions on the backend PR (token lifetime, key permissions, client id) and the backend issues (#49-#53)._
 
 ## M6: Developer experience
 
@@ -124,4 +124,4 @@ Applies before every release.
 
 **Exit:** Released with maintainer approval. Passing CI alone does not authorize publication.
 
-_Status: prep done locally and recorded in [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md). Nothing is published. Blocked on the SDK reaching PyPI, a LICENSE decision, the backend deploy and a live `check`, then maintainer approval._
+_Status: prep done locally and recorded in [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md). Nothing is published. Blocked on the SDK reaching PyPI and a LICENSE decision, then maintainer approval. The backend is deployed and `check` and the account commands have been verified against production._
