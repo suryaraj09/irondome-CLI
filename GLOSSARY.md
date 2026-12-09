@@ -17,7 +17,7 @@ Proof of who a person is, used for account details, usage and API-key management
 _Avoid_: Login (for the concept), session
 
 **Official SDK**:
-The IronDome Python SDK (`irondome-sdk`), which the CLI reuses for email checks rather than reimplementing.
+The IronDome Python SDK (`irondome-sdk`). The CLI does not depend on it: it was not on PyPI, and PyPI rejects git-pinned dependencies, so the CLI calls the HTTP API directly (`check_client.py`).
 _Avoid_: Client library, wrapper
 
 **GATES**:

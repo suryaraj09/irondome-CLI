@@ -44,9 +44,9 @@ Show metadata, not existing secret values. If the backend returns a new key secr
     irondome-cli check <email>
     irondome-cli check <email> --json
 
-Use the official IronDome Python SDK wherever possible. Provide concise human output and stable JSON output.
+Calls the IronDome HTTP API directly through a small built-in client (`check_client.py`). Provide concise human output and stable JSON output.
 
-The key comes from `IRONDOME_API_KEY` or the first line of stdin with `--key-stdin`. `--timeout SECONDS` (default 5, the SDK default; must be > 0) bounds the request.
+The key comes from `IRONDOME_API_KEY` or the first line of stdin with `--key-stdin`. `--timeout SECONDS` (default 5; must be > 0) bounds the request.
 
 `--json` writes these keys to stdout: `detector_version`, `disposable`, `email`, `provider`, `reason`, `request_id`, `valid`. Errors go to stderr as `{"error": {"code": NAME, "message": TEXT}}`. A disposable address still exits 0; read `disposable`.
 
@@ -69,7 +69,7 @@ Potentially list supported SDKs and provide Python setup guidance. Avoid duplica
 
     irondome-cli doctor
 
-Checks: CLI version, Python runtime, credential presence without values, API reachability, SDK version, and remediation hints, and whether `config.json` exists and is readable (never its path or contents). Output must be safe to share.
+Checks: CLI version, Python runtime, credential presence without values, API reachability, and remediation hints, and whether `config.json` exists and is readable (never its path or contents). Output must be safe to share.
 
 A missing `IRONDOME_API_KEY` is only a warning, because the key may be passed with `check --key-stdin`. Exit code: 0 when nothing failed; otherwise the highest specific code among failed checks (unreachable API: 5), independent of check order; a failed python or sdk check exits 1.
 

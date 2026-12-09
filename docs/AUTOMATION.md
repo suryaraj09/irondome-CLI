@@ -2,7 +2,7 @@
 
 `irondome-cli` is built to be driven by scripts: output is predictable, errors go to stderr, and exit codes are fixed.
 
-> **Status:** not published to PyPI yet (it waits for the IronDome Python SDK to be published). Until then, install from a checkout: `pip install .`
+> **Status:** not published to PyPI yet. Until then, install from a checkout: `pip install .`
 
 ## Credentials
 
@@ -72,7 +72,7 @@ These values are stable: scripts may depend on them.
 
 ## Diagnosing a setup
 
-`irondome-cli doctor` checks the CLI, Python, credentials, SDK and reachability. The report is safe to paste into an issue: it contains no keys, emails, usernames or paths.
+`irondome-cli doctor` checks the CLI, Python, credentials and reachability. The report is safe to paste into an issue: it contains no keys, emails, usernames or paths.
 
 ```sh
 irondome-cli doctor --offline   # skip the network check, e.g. in a locked-down CI job

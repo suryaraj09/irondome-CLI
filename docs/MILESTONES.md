@@ -124,4 +124,4 @@ Applies before every release.
 
 **Exit:** Released with maintainer approval. Passing CI alone does not authorize publication.
 
-_Status: prep done locally and recorded in [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md). Nothing is published. Blocked on the SDK reaching PyPI and a LICENSE decision, then maintainer approval. The backend is deployed and `check` and the account commands have been verified against production._
+_Status: prep done locally and recorded in [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md). Nothing is published. The SDK dependency is removed (direct API client) and the MIT LICENSE is added; what remains is the TestPyPI run, maintainer approval and the publish. The backend is deployed and `check` and the account commands have been verified against production._

@@ -1,8 +1,8 @@
 """The email-check module.
 
 Interface: run_check(email, checker) -> Outcome. Validation, error mapping and result
-shaping live here. The SDK sits behind the EmailChecker seam, with a real adapter
-(sdk_adapter.SdkChecker) and fakes in tests.
+shaping live here. The API client sits behind the EmailChecker seam, with a real adapter
+(check_client.HttpChecker) and fakes in tests.
 """
 
 import re
@@ -17,7 +17,7 @@ MAX_EMAIL_LENGTH = 254
 
 @dataclass(frozen=True)
 class CheckResult:
-    """Result of one email check. Mirrors the SDK result without importing it."""
+    """Result of one email check. The result of one check, as the API returns it."""
 
     provider: str
     valid: bool

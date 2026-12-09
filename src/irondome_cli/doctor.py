@@ -83,7 +83,7 @@ def run_doctor(checks: list[Check]) -> Success:
     code = ExitCode.OK
     if failed:
         # Independent of check order: the highest specific code wins; a failure with no
-        # code of its own (python, sdk) exits UNEXPECTED.
+        # code of its own (python) exits UNEXPECTED.
         code = max(c.exit_code or ExitCode.UNEXPECTED for c in failed)
     lines: list[str] = []
     for c in checks:

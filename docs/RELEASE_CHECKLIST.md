@@ -24,12 +24,15 @@ publishing. Nothing is uploaded.
 
 ## Blocking the release
 
-1. **The SDK is not on PyPI.** `irondome-sdk` is a git-pinned direct reference, which PyPI rejects
-   at upload. Release after the SDK is published, then replace the reference with a version range.
-2. **No `LICENSE` file.** `pyproject.toml` declares MIT, but nobody has confirmed the licence
-   or added the text. The maintainers must choose and add it.
+1. **Maintainer approval (#47)** for the production release.
+2. **PyPI project and Trusted Publishing** set up under the publisher's PyPI account (TestPyPI first).
 
 ## Resolved
+
+- **SDK dependency removed.** `irondome-sdk` was not on PyPI and PyPI rejects git-pinned
+  dependencies, so the CLI calls `POST /v1/check` and `GET /healthz` directly
+  (`check_client.py`). `release_check.py --release` now passes.
+- **LICENSE added.** MIT, copyright IronDome.
 
 - **Backend deployed.** Device login and Bearer tokens are live on `app.irondome.dev`.
 - **Live run (2026-12-09).** Login, whoami, account, usage, keys create/list/revoke, logout, the old
@@ -40,7 +43,7 @@ publishing. Nothing is uploaded.
 ## Release steps
 
 1. Merge the stacked PRs in order; set the version in `pyproject.toml` and move the changelog entries.
-2. Replace the SDK reference with the published version range; rebuild; rerun the checks above.
+2. Rebuild and rerun `python scripts/release_check.py --release`.
 3. Publish to TestPyPI; install from it in a clean environment; check the README renders and the
    `irondome-cli` entry point works.
 4. **Maintainer approval for production release.** Passing CI does not authorize publication.
