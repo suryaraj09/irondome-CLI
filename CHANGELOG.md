@@ -5,11 +5,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-First release (0.1.0) is not published yet: it waits for the IronDome Python SDK on PyPI and
-explicit maintainer approval. See [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md).
+First release (0.1.0) is not published yet: it waits for explicit maintainer approval. See [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md).
 
 ### Added
-- `check <email>`: email check through the official SDK, human and `--json` output.
+- `check <email>`: email check through the IronDome HTTP API (a small built-in client, no SDK dependency), human and `--json` output.
 - `doctor`: diagnostics that are safe to share; `--offline` skips the network check.
 - Account commands: `login` (device flow), `logout`, `whoami`, `account`, `usage`,
   `keys list|create|revoke`. Verified against production.

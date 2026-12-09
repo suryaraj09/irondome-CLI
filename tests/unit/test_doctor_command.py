@@ -57,7 +57,7 @@ def test_json_report_has_stable_shape(probe):
     data = json.loads(result.stdout)
     assert set(data) == {"checks", "ok"}
     assert {c["name"] for c in data["checks"]} == {
-        "cli", "python", "config", "credentials", "sdk", "api",
+        "cli", "python", "config", "credentials", "api",
     }
     assert all(set(c) == {"detail", "hint", "name", "status"} for c in data["checks"])
 

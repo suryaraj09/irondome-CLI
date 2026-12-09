@@ -15,10 +15,10 @@ Create a Python CLI that gives developers terminal access to IronDome capabiliti
 - Package: irondome-cli (import package: irondome_cli; command: irondome-cli). See [ADR 0001](docs/adr/0001-package-and-command-name.md).
 - CLI framework: Typer
 - Terminal output: Rich
-- HTTP client: httpx, where the official SDK does not cover the use case
+- HTTP client: httpx
 - Tests: pytest
 - Package layout: src/
-- Email-check integration: reuse the official IronDome Python SDK where practical
+- Email-check integration: a small direct client for the IronDome HTTP API (see docs/TECHNICAL_DECISIONS.md)
 
 ## Documentation
 

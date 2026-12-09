@@ -118,6 +118,7 @@ For secrets, do not silently fall back to plaintext config files. Prefer explici
 | Config file | First use of `config.json` in the user config folder, read by `irondome_cli.config`. Precedence for a setting is flag, environment variable, config file, default. The only setting today is `animation` |
 | Where the gate lives | `sunrise.maybe_play`, so the CLI callback only forwards the flags |
 | Relative cursor moves, not cursor-home | Redraws in place without clearing the screen or overwriting the user's scrollback |
+| No SDK dependency | The CLI talks to `POST /v1/check` and `GET /healthz` itself (`check_client.py`). The SDK was not on PyPI and PyPI rejects git-pinned dependencies, so it blocked publishing. The client keeps the SDK's safety properties: https only, no redirects, no cookies, proxies ignored, 16 KB response cap, strict response validation, no retry of a billable check. Cost: the wire format is now maintained here too; it is small (two endpoints) and covered by tests, but a change to the API must be mirrored. |
 | `keys create` prints the key directly | Not through `present()`, which would mask it as key-shaped text. The comment in `account_commands.py` explains it; failures still go through `present()` |
 
 ## Decisions still requiring review

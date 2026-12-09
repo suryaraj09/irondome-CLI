@@ -5,7 +5,7 @@
 ## Principles
 
 1. Separate command parsing and presentation from API/SDK operations.
-2. Reuse the official Python SDK for email-check behavior.
+2. Call the IronDome HTTP API through a small built-in client (the SDK is not a dependency; see TECHNICAL_DECISIONS).
 3. Isolate account authentication from email-check credentials.
 4. Centralize configuration, output, error mapping, and diagnostics.
 5. Keep network operations bounded and testable.

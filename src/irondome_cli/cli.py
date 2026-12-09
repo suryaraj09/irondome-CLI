@@ -26,7 +26,7 @@ from irondome_cli.outcome import ExitCode, Failure, Outcome
 from irondome_cli.output import present
 from irondome_cli.secret import Secret
 
-DEFAULT_CHECK_TIMEOUT = 5.0  # matches the SDK client default
+DEFAULT_CHECK_TIMEOUT = 5.0  # the API client default
 
 app = typer.Typer(
     name="irondome-cli",
@@ -63,15 +63,15 @@ def main(
 
 
 def make_checker(key: Secret, timeout: float | None) -> EmailChecker:
-    """Build the real checker. The SDK is imported lazily so --help does not need it."""
-    from irondome_cli.sdk_adapter import SdkChecker
+    """Build the real checker. Imported lazily so --help stays fast."""
+    from irondome_cli.check_client import HttpChecker
 
-    return SdkChecker(key, timeout=timeout)
+    return HttpChecker(key, timeout=timeout)
 
 
 def make_probe() -> Probe:
-    """The real reachability probe. Lazy import keeps --help independent of the SDK."""
-    from irondome_cli.sdk_health import probe_health
+    """The real reachability probe. Lazy import keeps --help fast."""
+    from irondome_cli.check_client import probe_health
 
     return probe_health
 
@@ -141,8 +141,6 @@ def doctor(
     ] = 5.0,
 ) -> None:
     """Diagnose your setup. The report never contains credentials or personal data."""
-    from irondome_cli.sdk_health import check_sdk
-
     if timeout <= 0:
         outcome: Outcome = Failure(ExitCode.INVALID_INPUT, "--timeout must be greater than 0.")
     else:
@@ -152,7 +150,6 @@ def doctor(
                 check_runtime(sys.version_info),
                 check_config(),
                 check_credentials(os.environ),
-                check_sdk(),
                 check_reachable(make_probe(), offline=offline, timeout=timeout),
             ]
         )
