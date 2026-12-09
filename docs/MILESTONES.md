@@ -98,12 +98,14 @@ _Status: the CLI side is built and tested against a mocked server, and was run e
 
 ## M6: Developer experience
 
-- [ ] Decide whether `init` is in scope
-- [ ] Decide whether `sdk list` / `sdk setup python` is in scope
-- [ ] Examples and CI/automation documentation
-- [ ] Overwrite protection for any generated files
+- [x] Decide whether `init` is in scope
+- [x] Decide whether `sdk list` / `sdk setup python` is in scope
+- [x] Examples and CI/automation documentation
+- [x] Overwrite protection for any generated files (not applicable: no command writes project files)
 
 **Exit:** Scope decisions recorded in [TECHNICAL_DECISIONS.md](TECHNICAL_DECISIONS.md); any shipped helper is documented and tested.
+
+_Status: `init` and `sdk setup` are deferred past v0.1 (decision recorded; consistent with the MVP scope approved in M1). The automation guide is [AUTOMATION.md](AUTOMATION.md); its examples were checked against the real CLI. Revisit the deferral if users ask for project scaffolding._
 
 ## M7: Release readiness
 
