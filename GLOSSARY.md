@@ -23,3 +23,7 @@ _Avoid_: Client library, wrapper
 **GATES**:
 IronDome's separate Node/TypeScript library for blocking disposable and alias sign-ups. Not part of the CLI.
 _Avoid_: Gateway
+
+**Startup animation**:
+The small sun that rises at the top-left of the output before a command runs, then stays. Interactive colour terminals only; switched off by `--no-anim`, `IRONDOME_NO_ANIM=1` or `{"animation": false}` in `config.json`. Implemented in `sunrise.py`.
+_Avoid_: Intro, splash

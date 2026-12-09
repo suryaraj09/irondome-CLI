@@ -132,3 +132,17 @@ def test_report_is_safe_to_share(monkeypatch):
     blob = outcome.human + repr(outcome.data)
     for private in (KEY, "payload123", os.path.expanduser("~"), getpass.getuser(), "@"):
         assert private not in blob
+
+
+def test_config_check_discovers_the_file_without_showing_it(tmp_path):
+    path = tmp_path / "config.json"
+    missing = check_config(path=path)
+    assert missing.status is Status.OK and "defaults" in missing.detail
+    path.write_text('{"animation": false}', encoding="utf-8")
+    found = check_config(path=path)
+    assert found.status is Status.OK and "found" in found.detail
+    path.write_text("nope", encoding="utf-8")
+    broken = check_config(path=path)
+    assert broken.status is Status.WARN and broken.hint
+    for check in (missing, found, broken):
+        assert str(tmp_path) not in check.detail + (check.hint or "")

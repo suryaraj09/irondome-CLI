@@ -69,7 +69,7 @@ Potentially list supported SDKs and provide Python setup guidance. Avoid duplica
 
     irondome-cli doctor
 
-Checks: CLI version, Python runtime, credential presence without values, API reachability, SDK version, and remediation hints (no config file is used yet, so there is no configuration discovery). Output must be safe to share.
+Checks: CLI version, Python runtime, credential presence without values, API reachability, SDK version, and remediation hints, and whether `config.json` exists and is readable (never its path or contents). Output must be safe to share.
 
 A missing `IRONDOME_API_KEY` is only a warning, because the key may be passed with `check --key-stdin`. Exit code: 0 when nothing failed; otherwise the highest specific code among failed checks (unreachable API: 5), independent of check order; a failed python or sdk check exits 1.
 
@@ -82,7 +82,22 @@ Global options, placed before the command:
 | `--json` | Machine-readable output (errors too, on stderr) |
 | `--no-color` | No colour in help and error output (sets `NO_COLOR` for the run) |
 | `--verbose` | Adds a final `irondome-cli: exit NAME (n)` line on stderr. It never disables redaction |
+| `--no-anim` | Skip the startup animation |
 | `--version`, `--help` | As usual |
+
+### Startup animation
+
+A small sun rises at the top-left of the output before a command runs, then stays above the
+command's output. It plays only on an interactive colour terminal of at least 80x24, and never
+for `--json` or `--no-color`. Turn it off with any of:
+
+- `--no-anim` (this run only)
+- `IRONDOME_NO_ANIM=1` (also `true`, `yes`, `on`)
+- `{"animation": false}` in `config.json` in the user config folder (`~/.config/irondome-cli/` on Linux
+  and macOS, `%APPDATA%\irondome-cli\` on Windows)
+
+It is also skipped when stdout is not a terminal, `NO_COLOR` is set, `TERM=dumb` or `CI` is set.
+A missing or malformed config file leaves it on.
 
 ## Exit codes
 

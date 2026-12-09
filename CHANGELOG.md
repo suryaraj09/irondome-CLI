@@ -13,6 +13,7 @@ explicit maintainer approval. See [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECK
 - `doctor`: diagnostics that are safe to share; `--offline` skips the network check.
 - Account commands: `login` (device flow), `logout`, `whoami`, `account`, `usage`,
   `keys list|create|revoke`. These need the matching backend change to be deployed.
-- Global options `--json`, `--no-color`, `--verbose`, `--version`.
+- Global options `--json`, `--no-color`, `--verbose`, `--no-anim`, `--version`.
+- Startup sunrise animation, off by `--no-anim`, `IRONDOME_NO_ANIM=1` or `{"animation": false}` in `config.json`.
 - Stable exit codes (0 to 6), documented in `docs/AUTOMATION.md`.
 - API keys are read from `IRONDOME_API_KEY` or `--key-stdin`, never from an argument.

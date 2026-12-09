@@ -40,3 +40,11 @@ def test_key_pattern_stops_at_json_delimiters():
     from irondome_cli.secret import MASK, redact
 
     assert redact('{"a": "dome_acct_v1.x.y", "b": 1}') == f'{{"a": "{MASK}", "b": 1}}'
+
+
+def test_clean_strips_terminal_control_characters_but_keeps_text():
+    from irondome_cli.secret import clean
+
+    hostile = "ok\x1b[2J\x1b]0;title\x07 line\r\nnext\tcol\x7f\x9b31m"
+    assert clean(hostile) == "ok[2J]0;title line\nnext\tcol31m"
+    assert "\x1b" not in clean(hostile) and "\r" not in clean(hostile)

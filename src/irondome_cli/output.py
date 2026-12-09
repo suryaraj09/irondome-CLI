@@ -5,7 +5,7 @@ from collections.abc import Iterable
 from typing import TextIO
 
 from irondome_cli.outcome import Outcome, Success
-from irondome_cli.secret import Secret, mask_emails, redact
+from irondome_cli.secret import Secret, clean, mask_emails, redact
 
 
 def present(
@@ -35,12 +35,13 @@ def _write(
 ) -> int:
     if isinstance(outcome, Success):
         text = json.dumps(outcome.data, indent=2, sort_keys=True) if as_json else outcome.human
-        print(redact(text, secrets), file=stdout)
+        print(clean(redact(text, secrets)), file=stdout)
         return int(outcome.code)
 
     if as_json:
         body = {"error": {"code": outcome.code.name, "message": outcome.message}}
-        print(redact(mask_emails(json.dumps(body, indent=2, sort_keys=True)), secrets), file=stderr)
+        text = redact(mask_emails(json.dumps(body, indent=2, sort_keys=True)), secrets)
     else:
-        print(redact(mask_emails(f"error: {outcome.message}"), secrets), file=stderr)
+        text = redact(mask_emails(f"error: {outcome.message}"), secrets)
+    print(clean(text), file=stderr)
     return int(outcome.code)
