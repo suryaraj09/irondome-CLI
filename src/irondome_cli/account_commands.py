@@ -28,7 +28,7 @@ from irondome_cli.email_check import CheckError
 from irondome_cli.login_flow import run_login
 from irondome_cli.outcome import ExitCode, Failure, Outcome, Success
 from irondome_cli.output import present
-from irondome_cli.secret import Secret, redact
+from irondome_cli.secret import Secret, mask_emails, redact
 from irondome_cli.token_store import (
     APP_URL_ENV,
     TOKEN_ENV,
@@ -84,7 +84,12 @@ def _text(value: Any, none: str = "-") -> str:
 
 def _finish(ctx: typer.Context, outcome: Outcome, secrets: list[Secret]) -> None:
     code = present(
-        outcome, as_json=ctx.obj["json"], stdout=sys.stdout, stderr=sys.stderr, secrets=secrets
+        outcome,
+        as_json=ctx.obj["json"],
+        stdout=sys.stdout,
+        stderr=sys.stderr,
+        secrets=secrets,
+        verbose=ctx.obj["verbose"],
     )
     raise typer.Exit(code)
 
@@ -182,12 +187,15 @@ def _keys_list(client: AccountApi) -> Outcome:
     return Success(data, _keys_table(keys if isinstance(keys, list) else []))
 
 
-def _unknown_create() -> Failure:
-    return Failure(
-        ExitCode.API_FAILURE,
-        "It is unknown whether the key was created. Run: irondome-cli keys list "
-        "before trying again.",
-    )
+def _unknown_outcome(what: str, error: UncertainError | None = None) -> Failure:
+    """The mutation may or may not have happened: never claim either, point to `keys list`."""
+    message = f"It is unknown whether the key was {what}. Run: irondome-cli keys list "
+    message += "before trying again."
+    code = ExitCode.API_FAILURE
+    if error is not None and error.code == ExitCode.RATE_LIMITED:
+        code = error.code
+        message += f" {error.message}"
+    return Failure(code, message)
 
 
 def _revoke(client: AccountApi, key_id: str) -> Outcome:
@@ -321,18 +329,18 @@ def register(app: typer.Typer) -> None:
             secrets.append(session.token)
             client = make_client(session.app_url, session.token)
             data = client.create_key(name.strip(), expires_days)  # exactly one attempt
-        except UncertainError:
-            _finish(ctx, _unknown_create(), secrets)
+        except UncertainError as error:
+            _finish(ctx, _unknown_outcome("created", error), secrets)
         except CheckError as error:
             _finish(ctx, Failure(error.code, error.message), secrets)
         api_key = data.get("api_key")
         if not isinstance(api_key, str) or not api_key:
-            _finish(ctx, _unknown_create(), secrets)
+            _finish(ctx, _unknown_outcome("created"), secrets)
         # The new key is printed directly: present() would mask it as key-shaped text.
         # Everything else still goes through the redactor.
         if ctx.obj["json"]:
             rest = {**data, "api_key": ""}
-            shown = json.loads(redact(json.dumps(rest, sort_keys=True), secrets))
+            shown = json.loads(redact(mask_emails(json.dumps(rest, sort_keys=True)), secrets))
             shown["api_key"] = api_key
             print(json.dumps(shown, indent=2, sort_keys=True), file=sys.stdout)
         else:
@@ -341,7 +349,7 @@ def register(app: typer.Typer) -> None:
             f"Created key {data.get('id')} ({data.get('name')}). Store it now: it will not be "
             "shown again."
         )
-        print(redact(note, secrets), file=sys.stderr)
+        print(redact(mask_emails(note), secrets), file=sys.stderr)
         raise typer.Exit(0)
 
     @keys_app.command("revoke")
@@ -366,12 +374,8 @@ def register(app: typer.Typer) -> None:
                 if not typer.confirm(prompt):
                     raise CheckError(ExitCode.UNEXPECTED, "Cancelled; the key was not revoked.")
             outcome = _revoke(make_client(session.app_url, session.token), key_id)
-        except UncertainError:
-            outcome = Failure(
-                ExitCode.API_FAILURE,
-                "It is unknown whether the key was revoked. Run: irondome-cli keys list "
-                "to check its status before trying again.",
-            )
+        except UncertainError as error:
+            outcome = _unknown_outcome("revoked", error)
         except CheckError as error:
             outcome = Failure(error.code, error.message)
         _finish(ctx, outcome, secrets)

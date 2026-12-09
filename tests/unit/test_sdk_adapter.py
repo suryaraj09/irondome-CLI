@@ -128,6 +128,12 @@ def test_503_with_retry_after_carries_the_hint() -> None:
     assert "retry after 12 seconds" in message
 
 
+def test_503_without_retry_after_is_api_failure() -> None:
+    error = run(api(503, "service_unavailable", None, None))
+    assert error.code == ExitCode.API_FAILURE
+    assert "retry after" not in error.message.lower()
+
+
 def test_generic_api_failure_includes_status_and_request_id() -> None:
     message = run(api(502, "http_error", "req-abc")).message
     assert "502" in message and "req-abc" in message

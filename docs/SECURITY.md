@@ -75,13 +75,15 @@ Used for email-check API/SDK operations. Support environment variables for autom
 
 ## Review checklist
 
-- [ ] Account and API-key credentials are separate.
-- [ ] No browser-cookie reuse.
-- [ ] Secrets redacted in all output paths.
-- [ ] HTTPS and TLS verification enforced.
-- [ ] Timeouts and bounded responses configured.
-- [ ] Mutation retry behavior reviewed.
-- [ ] Destructive actions require confirmation.
-- [ ] No secrets in tests, fixtures, examples, or CI logs.
-- [ ] Diagnostics safe to share.
-- [ ] Credential deletion documented.
+Reviewed 2026-12-08 against the code; evidence in brackets.
+
+- [x] Account and API-key credentials are separate. [different env vars, stores and commands]
+- [x] No browser-cookie reuse. [no cookie handling in the source; token-based login only]
+- [x] Secrets redacted in all output paths. [`Secret` and `redact()` with registered secrets; tests]
+- [x] HTTPS and TLS verification enforced. [app URL must be https or localhost; verification is never disabled]
+- [x] Timeouts and bounded responses configured. [15s account timeout, 64 KB response cap, redirects not followed]
+- [x] Mutation retry behavior reviewed. [no automatic retries; `keys create` is one attempt and reports unknown outcomes]
+- [x] Destructive actions require confirmation. [`keys revoke` prompts, `--yes`, refuses without a TTY]
+- [x] No secrets in tests, fixtures, examples, or CI logs. [scan of tests and source found no key-shaped values; CI uses no secrets]
+- [x] Diagnostics safe to share. [`doctor` output has no keys, emails, usernames or paths]
+- [x] Credential deletion documented. [`logout` removes the stored token; README]

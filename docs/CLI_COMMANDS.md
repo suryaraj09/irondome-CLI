@@ -4,6 +4,8 @@ This document describes a candidate user experience. It does not assert that all
 
 ## Authentication
 
+**Status:** Pending backend: these commands depend on the backend device-login change being merged and deployed, and will not work against the live service yet. The same applies to `account`, `usage` and `keys` below. `check` and `doctor` are unaffected.
+
     irondome-cli login
     irondome-cli logout
     irondome-cli whoami
@@ -73,7 +75,14 @@ A missing `IRONDOME_API_KEY` is only a warning, because the key may be passed wi
 
 ## Global options
 
-Candidate options: --json, --no-color, --verbose, --version, and --help. Verbose mode must never disable secret redaction.
+Global options, placed before the command:
+
+| Option | Effect |
+|---|---|
+| `--json` | Machine-readable output (errors too, on stderr) |
+| `--no-color` | No colour in help and error output (sets `NO_COLOR` for the run) |
+| `--verbose` | Adds a final `irondome-cli: exit NAME (n)` line on stderr. It never disables redaction |
+| `--version`, `--help` | As usual |
 
 ## Exit codes
 

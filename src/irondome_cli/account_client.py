@@ -86,7 +86,17 @@ def validate_key_id(raw: str) -> str:
     return raw
 
 
-def _error_for(status: int, code: str) -> CheckError:
+def _parse_retry_after(value: str | None) -> int | None:
+    """Delay-seconds form only; an HTTP-date, junk or an absurd value is ignored."""
+    if value is None:
+        return None
+    value = value.strip()
+    if not value.isascii() or not value.isdigit() or len(value) > 7:
+        return None
+    return int(value)
+
+
+def _error_for(status: int, code: str, retry_after: int | None = None) -> CheckError:
     auth = ExitCode.AUTH_FAILURE
     invalid = ExitCode.INVALID_INPUT
     api = ExitCode.API_FAILURE
@@ -115,6 +125,13 @@ def _error_for(status: int, code: str) -> CheckError:
     if status == 503 and code == "key_management_not_configured":
         # A definite answer: the server did nothing, so the outcome is not ambiguous.
         return CheckError(api, "API key management is not configured for this account.")
+    if status == 503 and retry_after is not None:
+        # Same mapping as `check`. Still an UncertainError: a 503 carrying no definite
+        # error code may come from a proxy, so a create/revoke outcome stays unknown.
+        return UncertainError(
+            ExitCode.RATE_LIMITED,
+            f"The service is temporarily unavailable. Please retry after {retry_after} seconds.",
+        )
     return UncertainError(api, "The IronDome service failed to complete the request.")
 
 
@@ -142,7 +159,7 @@ class HttpAccountClient:
         *,
         json: dict[str, Any] | None = None,
         params: dict[str, str] | None = None,
-    ) -> tuple[int, dict[str, Any]]:
+    ) -> tuple[int, dict[str, Any], int | None]:
         headers = {"Accept": "application/json"}
         if self._token is not None:
             headers["Authorization"] = f"Bearer {self._token.reveal()}"
@@ -156,6 +173,7 @@ class HttpAccountClient:
                     if len(body) > MAX_RESPONSE_BYTES:
                         raise UncertainError(ExitCode.API_FAILURE, "The response was too large.")
                 status = response.status_code
+                retry_after = _parse_retry_after(response.headers.get("retry-after"))
         except httpx.TimeoutException:
             raise UncertainError(ExitCode.API_FAILURE, "The request timed out.") from None
         except httpx.HTTPError:
@@ -166,31 +184,31 @@ class HttpAccountClient:
             data = httpx.Response(status, content=body).json()
         except ValueError:
             data = None
-        return status, data if isinstance(data, dict) else {}
+        return status, data if isinstance(data, dict) else {}, retry_after
 
     def _call(self, method: str, path: str, **kwargs: Any) -> dict[str, Any]:
-        status, data = self._send(method, path, **kwargs)
+        status, data, retry_after = self._send(method, path, **kwargs)
         if 200 <= status < 300:
             return data
         if 300 <= status < 400:
             raise CheckError(ExitCode.API_FAILURE, "Unexpected redirect from the service.")
         error = data.get("error")
         code = error.get("code") if isinstance(error, dict) else None
-        raise _error_for(status, code if isinstance(code, str) else "")
+        raise _error_for(status, code if isinstance(code, str) else "", retry_after)
 
     def request_device_code(self) -> dict[str, Any]:
         return self._call("POST", "/api/auth/device/code", json={"client_id": CLIENT_ID})
 
     def poll_device_token(self, device_code: str) -> dict[str, Any]:
         body = {"grant_type": DEVICE_GRANT, "device_code": device_code, "client_id": CLIENT_ID}
-        status, data = self._send("POST", "/api/auth/device/token", json=body)
+        status, data, retry_after = self._send("POST", "/api/auth/device/token", json=body)
         if 200 <= status < 300:
             return data
         error = data.get("error")
         code = error.get("code") if isinstance(error, dict) else None
         if status == 400 and code in _DEVICE_ERRORS:
             raise DeviceFlowError(code)
-        raise _error_for(status, code if isinstance(code, str) else "")
+        raise _error_for(status, code if isinstance(code, str) else "", retry_after)
 
     def me(self) -> dict[str, Any]:
         return self._call("GET", "/api/me")
@@ -208,8 +226,9 @@ class HttpAccountClient:
         return self._call("POST", "/api/keys", json=body)
 
     def revoke_key(self, key_id: str) -> dict[str, Any]:
-        # key_id is validated by the command (validate_key_id) before any prompt or request.
-        return self._call("DELETE", f"/api/keys/{key_id}")
+        # The id goes into a URL path: validate here too (the command also checks it
+        # earlier, before any prompt).
+        return self._call("DELETE", f"/api/keys/{validate_key_id(key_id)}")
 
     def sign_out(self) -> None:
         self._call("POST", "/api/auth/sign-out", json={})

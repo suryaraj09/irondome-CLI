@@ -36,7 +36,7 @@ Create a Python CLI that gives developers terminal access to IronDome capabiliti
 ## Credentials
 
 - Email checks: `IRONDOME_API_KEY`, or `check --key-stdin`.
-- Account commands: `irondome-cli login` (keyring by default, `--store file` as an opt-in fallback), or `IRONDOME_ACCOUNT_TOKEN` with `IRONDOME_APP_URL` for CI. `irondome-cli logout` deletes the stored token.
+- Account commands (`login`, `logout`, `whoami`, `account`, `usage`, `keys`) are pending the backend device-login change being merged and deployed; they will not work against the live service yet. `irondome-cli login` (keyring by default, `--store file` as an opt-in fallback), or `IRONDOME_ACCOUNT_TOKEN` with `IRONDOME_APP_URL` for CI. `irondome-cli logout` deletes the stored token.
 
 ## Important boundaries
 

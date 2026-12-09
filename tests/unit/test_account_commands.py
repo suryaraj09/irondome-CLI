@@ -52,8 +52,8 @@ class Server:
         result = self.routes.get((request.method, request.url.path), (404, {}))
         if isinstance(result, Exception):
             raise result
-        status, body = result
-        return httpx.Response(status, json=body)
+        status, body, *rest = result
+        return httpx.Response(status, json=body, headers=rest[0] if rest else None)
 
     def count(self, method: str, path: str) -> int:
         return sum(1 for r in self.requests if (r.method, r.url.path) == (method, path))
@@ -247,6 +247,31 @@ def test_create_json_redacts_everything_but_the_new_key(env):
     body = json.loads(result.stdout)
     assert body["api_key"] == NEW_KEY and "leakpay" not in result.stdout
     assert "leakpay" not in result.stderr
+
+
+def test_create_503_with_retry_after_stays_unknown_but_carries_the_hint(env):
+    env.routes[("POST", "/api/keys")] = (503, {}, {"Retry-After": "30"})
+    result = runner.invoke(app, ["keys", "create", "--name", "ci"])
+    assert result.exit_code == ExitCode.RATE_LIMITED
+    assert env.count("POST", "/api/keys") == 1
+    assert "unknown whether the key was created" in plain(result.stderr)
+    assert "retry after 30 seconds" in plain(result.stderr)
+
+
+def test_whoami_503_with_retry_after_is_rate_limited(env):
+    env.routes[("GET", "/api/me")] = (503, {}, {"Retry-After": "12"})
+    result = runner.invoke(app, ["whoami"])
+    assert result.exit_code == ExitCode.RATE_LIMITED
+    assert "retry after 12 seconds" in plain(result.stderr)
+
+
+def test_create_json_and_note_mask_emails(env):
+    body = {"id": KEY_ID, "name": "ci bob@example.com", "api_key": NEW_KEY}
+    env.routes[("POST", "/api/keys")] = (201, body)
+    for args in (["--json", "keys", "create", "--name", "x"], ["keys", "create", "--name", "x"]):
+        result = runner.invoke(app, args)
+        assert result.exit_code == 0
+        assert "bob@example.com" not in result.stdout + result.stderr
 
 
 def test_create_validates_input_before_request(env):
