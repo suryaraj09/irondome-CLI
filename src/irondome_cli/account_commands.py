@@ -74,7 +74,10 @@ def _progress(text: str) -> None:
 
 def _day(value: Any) -> str:
     if isinstance(value, int | float) and not isinstance(value, bool):
-        return datetime.fromtimestamp(value, UTC).strftime("%Y-%m-%d")
+        try:
+            return datetime.fromtimestamp(value, UTC).strftime("%Y-%m-%d")
+        except (OverflowError, OSError, ValueError):  # a server number outside the date range
+            return "-"
     return "-" if value is None else str(value)
 
 
@@ -241,6 +244,7 @@ def register(app: typer.Typer) -> None:
             target.load()  # fail early if the store is unusable
             grant = run_login(
                 make_client(url, None),
+                app_url=url,
                 open_browser=not no_browser,
                 say=_progress,
                 sleep=_sleep,

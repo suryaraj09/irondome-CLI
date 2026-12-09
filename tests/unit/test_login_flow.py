@@ -47,6 +47,7 @@ class Env:
     def run(self, client, open_browser=True):
         return run_login(
             client,
+            app_url="https://app.example.com",
             open_browser=open_browser,
             say=self.said.append,
             sleep=self.sleep,
@@ -108,3 +109,41 @@ def test_malformed_device_code_response():
     with pytest.raises(CheckError) as error:
         Env().run(FakeClient([], {"user_code": "x"}))
     assert error.value.code == ExitCode.API_FAILURE
+
+
+def test_login_link_on_another_host_is_neither_shown_nor_opened():
+    hostile = {
+        **CODE,
+        "verification_uri": "https://evil.example.net/device",
+        "verification_uri_complete": "https://evil.example.net/device?user_code=ABCD-EFGH",
+    }
+    env = Env()
+    env.run(FakeClient([GRANT], code=hostile))
+    assert env.opened == []
+    shown = " ".join(env.said)
+    assert "evil.example.net" not in shown
+    assert "https://app.example.com/device" in shown  # falls back to the configured app
+
+
+def test_same_host_link_is_opened_and_other_ports_are_not():
+    env = Env()
+    env.run(FakeClient([GRANT]))
+    assert env.opened == [CODE["verification_uri_complete"]]
+    other_port = {**CODE, "verification_uri_complete": "https://app.example.com:8443/device?x=1"}
+    env2 = Env()
+    env2.run(FakeClient([GRANT], code=other_port))
+    assert env2.opened == []
+
+
+def test_server_timings_are_clamped_and_non_finite_values_ignored():
+    env = Env()
+    env.run(FakeClient(["authorization_pending", GRANT], code={**CODE, "interval": 10**9}))
+    assert env.sleeps[0] == 60.0  # never longer than a minute between polls
+    for bad in (float("inf"), float("nan")):
+        env2 = Env()
+        env2.run(FakeClient([GRANT], code={**CODE, "interval": bad, "expires_in": bad}))
+        assert env2.sleeps[0] == 5.0  # the default, not a hang or an OverflowError
+    huge = Env()
+    with pytest.raises(CheckError):
+        huge.run(FakeClient(["authorization_pending"] * 400, code={**CODE, "expires_in": 10**12}))
+    assert sum(huge.sleeps) <= 900 + 60  # gives up after at most 15 minutes

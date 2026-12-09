@@ -17,7 +17,9 @@ def default_config_dir(env: Mapping[str, str] | None = None) -> Path:
     env = os.environ if env is None else env
     if sys.platform == "win32" and env.get("APPDATA"):
         return Path(env["APPDATA"]) / "irondome-cli"
-    base = env.get("XDG_CONFIG_HOME") or str(Path.home() / ".config")
+    base = env.get("XDG_CONFIG_HOME") or ""
+    if not Path(base).is_absolute():  # the XDG spec says to ignore a relative value
+        base = str(Path.home() / ".config")
     return Path(base) / "irondome-cli"
 
 

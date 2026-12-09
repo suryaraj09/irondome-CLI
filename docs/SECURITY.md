@@ -24,6 +24,7 @@ Used for email-check API/SDK operations. Support environment variables for autom
 - Support environment variables for CI and ephemeral use.
 - Do not store secrets in plaintext configuration by default.
 - Document credential removal.
+- The opt-in token file is written to a fresh randomly named file (mode 0600, created exclusively) and renamed into place, in a 0700 folder. On Windows the mode bits do nothing: protection there relies on the user profile's folder permissions, which is one more reason the file store is opt-in.
 - Apply restrictive permissions to local files where applicable.
 
 ## Transport

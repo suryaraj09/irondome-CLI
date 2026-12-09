@@ -8,8 +8,10 @@ IRONDOME_ACCOUNT_TOKEN (+ IRONDOME_APP_URL) is a read-only source for CI and win
 anything stored. Tokens are wrapped in Secret and never printed.
 """
 
+import contextlib
 import json
 import os
+import tempfile
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -116,12 +118,21 @@ class FileStore:
     def save(self, record: TokenRecord) -> None:
         try:
             self.path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-            tmp = self.path.with_name(self.path.name + ".tmp")
-            fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-            with os.fdopen(fd, "w", encoding="utf-8") as handle:
-                handle.write(_dump(record))
-            os.chmod(tmp, 0o600)
-            os.replace(tmp, self.path)
+            with contextlib.suppress(OSError):  # not supported on every platform
+                os.chmod(self.path.parent, 0o700)
+            # A fresh, randomly named file (created exclusively, mode 0600) in the same folder:
+            # nothing pre-planted at a fixed name can be followed or reused.
+            fd, name = tempfile.mkstemp(dir=self.path.parent, prefix=".token-", suffix=".tmp")
+            try:
+                with os.fdopen(fd, "w", encoding="utf-8") as handle:
+                    handle.write(_dump(record))
+                    handle.flush()
+                    os.fsync(handle.fileno())
+                os.replace(name, self.path)
+            except BaseException:
+                with contextlib.suppress(OSError):
+                    os.unlink(name)
+                raise
         except OSError:
             raise CheckError(ExitCode.API_FAILURE, "Could not write the token file.") from None
 
