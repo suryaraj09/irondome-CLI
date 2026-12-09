@@ -90,3 +90,26 @@ def test_a_planted_symlink_at_the_old_temp_name_is_not_followed(tmp_path):
 
 def test_crash_tracebacks_never_show_locals():
     assert cli.app.pretty_exceptions_show_locals is False
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="POSIX permission bits")
+def test_an_existing_folder_keeps_its_mode(tmp_path):
+    shared = tmp_path / "shared"
+    shared.mkdir()
+    os.chmod(shared, 0o755)
+    FileStore(shared / "account-token.json").save(
+        TokenRecord("https://app.example.com", Secret("tok"), 4102444800.0)
+    )
+    assert stat.S_IMODE(os.stat(shared).st_mode) == 0o755
+
+
+def test_a_failed_write_leaves_no_temp_file_and_reports_cleanly(tmp_path, monkeypatch):
+    def boom(*_args):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(os, "replace", boom)
+    with pytest.raises(CheckError):
+        FileStore(tmp_path / "t.json").save(
+            TokenRecord("https://app.example.com", Secret("tok"), 4102444800.0)
+        )
+    assert list(tmp_path.iterdir()) == []

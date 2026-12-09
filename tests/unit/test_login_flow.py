@@ -139,11 +139,29 @@ def test_server_timings_are_clamped_and_non_finite_values_ignored():
     env = Env()
     env.run(FakeClient(["authorization_pending", GRANT], code={**CODE, "interval": 10**9}))
     assert env.sleeps[0] == 60.0  # never longer than a minute between polls
-    for bad in (float("inf"), float("nan")):
-        env2 = Env()
-        env2.run(FakeClient([GRANT], code={**CODE, "interval": bad, "expires_in": bad}))
-        assert env2.sleeps[0] == 5.0  # the default, not a hang or an OverflowError
+    env2 = Env()
+    env2.run(FakeClient([GRANT], code={**CODE, "interval": float("inf")}))
+    assert env2.sleeps[0] == 60.0  # infinity means the longest allowed, not a hang or a crash
+    env3 = Env()
+    env3.run(FakeClient([GRANT], code={**CODE, "interval": float("nan"), "expires_in": "x"}))
+    assert env3.sleeps[0] == 5.0  # not a number at all: the default
     huge = Env()
     with pytest.raises(CheckError):
         huge.run(FakeClient(["authorization_pending"] * 400, code={**CODE, "expires_in": 10**12}))
     assert sum(huge.sleeps) <= 900 + 60  # gives up after at most 15 minutes
+
+
+def test_huge_json_integers_are_clamped_not_a_crash():
+    env = Env()
+    env.run(FakeClient([GRANT], code={**CODE, "interval": 10**400, "expires_in": 10**400}))
+    assert env.sleeps[0] == 60.0
+    env2 = Env()
+    env2.run(FakeClient([GRANT], code={**CODE, "interval": -(10**400)}))
+    assert env2.sleeps[0] == 1.0
+
+
+def test_link_with_embedded_credentials_is_not_shown():
+    env = Env()
+    userinfo = {**CODE, "verification_uri": "https://user:pw@app.example.com/device"}
+    env.run(FakeClient([GRANT], code=userinfo))
+    assert "user:pw" not in " ".join(env.said)

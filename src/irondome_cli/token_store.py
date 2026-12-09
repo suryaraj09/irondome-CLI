@@ -117,14 +117,23 @@ class FileStore:
 
     def save(self, record: TokenRecord) -> None:
         try:
+            created = not self.path.parent.exists()
             self.path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-            with contextlib.suppress(OSError):  # not supported on every platform
-                os.chmod(self.path.parent, 0o700)
+            if created:  # never change the mode of a folder the user already had
+                with contextlib.suppress(OSError):  # not supported on every platform
+                    os.chmod(self.path.parent, 0o700)
             # A fresh, randomly named file (created exclusively, mode 0600) in the same folder:
             # nothing pre-planted at a fixed name can be followed or reused.
             fd, name = tempfile.mkstemp(dir=self.path.parent, prefix=".token-", suffix=".tmp")
             try:
-                with os.fdopen(fd, "w", encoding="utf-8") as handle:
+                handle = os.fdopen(fd, "w", encoding="utf-8")
+            except BaseException:
+                os.close(fd)
+                with contextlib.suppress(OSError):
+                    os.unlink(name)
+                raise
+            try:
+                with handle:
                     handle.write(_dump(record))
                     handle.flush()
                     os.fsync(handle.fileno())

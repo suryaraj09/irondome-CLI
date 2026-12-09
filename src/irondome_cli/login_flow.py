@@ -46,8 +46,15 @@ def _text(data: dict[str, Any], key: str) -> str:
 
 def _number(value: Any, default: float, *, low: float = 1.0, high: float = 86400.0) -> float:
     """A server-supplied number, clamped. Non-numbers and non-finite values use the default."""
-    if isinstance(value, int | float) and not isinstance(value, bool) and math.isfinite(value):
-        return min(high, max(low, float(value)))
+    if isinstance(value, int | float) and not isinstance(value, bool):
+        try:
+            number = float(value)  # a huge JSON integer raises OverflowError here
+        except OverflowError:
+            number = math.inf if value > 0 else -math.inf
+        if math.isfinite(number):
+            return min(high, max(low, number))
+        if not math.isnan(number):  # +/-infinity: the longest or shortest allowed
+            return high if number > 0 else low
     return min(high, max(low, default))
 
 
@@ -70,7 +77,7 @@ def run_login(
     deadline = clock() + _number(code.get("expires_in"), 600.0, high=MAX_EXPIRY)
 
     # Never show or open an address on another host: the user is about to sign in there.
-    if not same_origin(uri, app_url):
+    if not (is_safe_web_url(uri) and same_origin(uri, app_url)):
         uri = f"{app_url.rstrip('/')}/device"
     say(f"Open {uri} and enter the code: {user_code}")
     if (

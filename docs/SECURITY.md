@@ -24,6 +24,7 @@ Used for email-check API/SDK operations. Support environment variables for autom
 - Support environment variables for CI and ephemeral use.
 - Do not store secrets in plaintext configuration by default.
 - Document credential removal.
+- The login link is shown or opened only if it has the configured app's scheme, host and port (otherwise the CLI prints `<app>/device` and opens nothing); the server's poll interval (max 60 s), approval window (max 15 min) and token lifetime (max 90 days) are clamped, and non-finite values ignored. Crash tracebacks never show local variables.
 - The opt-in token file is written to a fresh randomly named file (mode 0600, created exclusively) and renamed into place, in a 0700 folder. On Windows the mode bits do nothing: protection there relies on the user profile's folder permissions, which is one more reason the file store is opt-in.
 - Apply restrictive permissions to local files where applicable.
 
@@ -82,7 +83,7 @@ Reviewed 2026-12-08 against the code; evidence in brackets.
 - [x] No browser-cookie reuse. [no cookie handling in the source; token-based login only]
 - [x] Secrets redacted in all output paths. [`Secret` and `redact()` with registered secrets; tests]
 - [x] HTTPS and TLS verification enforced. [app URL must be https or localhost; verification is never disabled]
-- [x] Timeouts and bounded responses configured. [15s account timeout, 64 KB response cap, redirects not followed]
+- [x] Timeouts and bounded responses configured. [15s per-read and 5s connect timeout, 30s total checked between body chunks, 64 KB response cap, redirects not followed]
 - [x] Mutation retry behavior reviewed. [no automatic retries; `keys create` is one attempt and reports unknown outcomes]
 - [x] Destructive actions require confirmation. [`keys revoke` prompts, `--yes`, refuses without a TTY]
 - [x] No secrets in tests, fixtures, examples, or CI logs. [scan of tests and source found no key-shaped values; CI uses no secrets]
