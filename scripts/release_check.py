@@ -2,9 +2,10 @@
 
     python scripts/release_check.py            # the checks; the SDK git reference is a warning
     python scripts/release_check.py --release  # also fails on that reference (PyPI rejects it)
-    python scripts/release_check.py --no-install  # skip the clean-venv install (no network)
+    python scripts/release_check.py --no-install  # skip the clean-venv install
 
-Needs `build` and `twine` (pip install build twine). Standard library otherwise. Exit code 0 only
+Needs `build` and `twine` (pip install build twine) and network access: the build fetches its
+backend and the install fetches dependencies. Standard library otherwise. Exit code 0 only
 if every check passed. Nothing is uploaded anywhere.
 """
 
@@ -49,7 +50,9 @@ def archive_members(path: Path):
 
 
 def run(cmd: list[str], **kwargs) -> subprocess.CompletedProcess:
-    return subprocess.run(cmd, capture_output=True, text=True, check=False, **kwargs)  # noqa: S603
+    return subprocess.run(  # fixed argument lists, no shell
+        cmd, capture_output=True, text=True, check=False, timeout=600, **kwargs
+    )
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -89,7 +92,10 @@ def main(argv: list[str] | None = None) -> int:
         ]
         check(not findings, "no secrets or local paths in the archives", "; ".join(findings[:5]))
 
-        metadata = next(t for n, t in archive_members(wheels[0]) if n.endswith("/METADATA"))
+        metadata = next(
+            (text for name, text in archive_members(wheels[0]) if name.endswith("/METADATA")), ""
+        )
+        check(bool(metadata), "wheel has METADATA")
         direct = [
             line for line in metadata.splitlines()
             if line.startswith("Requires-Dist:") and " @ " in line
@@ -112,10 +118,10 @@ def main(argv: list[str] | None = None) -> int:
                 install.stderr[-300:],
             )
             cli = str(bin_dir / "irondome-cli")
-            for argv_ in (["--version"], ["--help"], ["--no-anim", "doctor", "--offline"]):
-                result = run([cli, *argv_])
+            for cli_args in (["--version"], ["--help"], ["--no-anim", "doctor", "--offline"]):
+                result = run([cli, *cli_args])
                 piped_clean = ESCAPE not in result.stdout
-                check(result.returncode == 0 and piped_clean, f"irondome-cli {' '.join(argv_)}",
+                check(result.returncode == 0 and piped_clean, f"irondome-cli {' '.join(cli_args)}",
                       (result.stderr or result.stdout)[-200:])
     return _finish(failures, warnings)
 
