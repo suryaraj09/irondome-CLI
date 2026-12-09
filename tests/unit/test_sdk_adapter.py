@@ -90,6 +90,9 @@ def api(status: int, code: str, rid: str | None = None, retry: int | None = None
         (api(401, "expired_api_key"), ExitCode.AUTH_FAILURE),
         (api(401, "revoked_api_key"), ExitCode.AUTH_FAILURE),
         (api(403, "insufficient_scope"), ExitCode.AUTH_FAILURE),
+        (api(401, "invalid_authorization"), ExitCode.AUTH_FAILURE),  # seen on the live API
+        (api(401, "some_future_code"), ExitCode.AUTH_FAILURE),  # status alone is enough
+        (api(403, "some_future_code"), ExitCode.AUTH_FAILURE),
         (api(429, "monthly_quota_exceeded"), ExitCode.RATE_LIMITED),
         (api(429, "http_error"), ExitCode.RATE_LIMITED),
         (api(200, "monthly_quota_exceeded"), ExitCode.RATE_LIMITED),

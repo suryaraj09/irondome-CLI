@@ -20,10 +20,14 @@ need the maintainers' explicit approval.
    at upload. Release after the SDK is published, then replace the reference with a version range.
 2. **No `LICENSE` file.** `pyproject.toml` declares MIT, but nobody has confirmed the licence
    or added the text. The maintainers must choose and add it.
-3. **Account commands need the backend change deployed** (device login and Bearer tokens). Without it,
-   ship only `check` and `doctor`, or hold the release.
-4. **Live `check` is unverified.** It has only run against a mocked SDK. A maintainer should run one
-   check with a real key before release.
+
+## Resolved
+
+- **Backend deployed.** Device login and Bearer tokens are live on `app.irondome.dev`.
+- **Live run (2026-12-09).** Login, whoami, account, usage, keys create/list/revoke, logout, the old
+  token's rejection, two live `check` calls (disposable and ordinary address) and an online `doctor`
+  all behaved as documented on production. It found one bug (a bad key mapped to the wrong exit code),
+  fixed in the same release.
 
 ## Release steps
 

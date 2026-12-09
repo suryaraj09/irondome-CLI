@@ -6,14 +6,27 @@ from irondome_cli.email_check import CheckError, CheckResult
 from irondome_cli.outcome import ExitCode
 from irondome_cli.secret import Secret
 
+# Codes seen from the SDK docs and from the live API ("invalid_authorization" is what the service
+# returns for a malformed or unknown key). The HTTP status is the reliable signal, so a 401 or 403
+# is an authentication failure whatever its code.
 _AUTH_CODES = frozenset(
-    {"invalid_api_key", "expired_api_key", "revoked_api_key", "insufficient_scope"}
+    {
+        "invalid_api_key",
+        "expired_api_key",
+        "revoked_api_key",
+        "insufficient_scope",
+        "invalid_authorization",
+    }
 )
+_AUTH_STATUSES = frozenset({401, 403})
 
 
 def _api_error(error: irondome.APIError) -> CheckError:
-    if error.code in _AUTH_CODES:
-        return CheckError(ExitCode.AUTH_FAILURE, "The API key was rejected.")
+    if error.code in _AUTH_CODES or error.status_code in _AUTH_STATUSES:
+        return CheckError(
+            ExitCode.AUTH_FAILURE,
+            "The API key was rejected. Check that it is current and has not been revoked.",
+        )
     unavailable = error.status_code == 503 and error.retry_after_seconds is not None
     if error.code == "monthly_quota_exceeded" or error.status_code == 429 or unavailable:
         message = (
