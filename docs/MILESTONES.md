@@ -73,13 +73,13 @@ _Status: all code items done and tested against a mocked SDK. The real-API run h
 ## M4: Diagnostics
 
 - [x] `irondome-cli doctor`: CLI version, Python runtime, credential presence (never values), API reachability, SDK version
-- [ ] Config discovery (no config file exists yet; `doctor` only reports that none is used)
+- [x] Config discovery (`doctor` reports whether `config.json` exists and is readable)
 - [x] Remediation hints for each failed check
 - [x] Output reviewed to confirm it is safe to share
 
 **Exit:** `doctor` output contains no secrets in any mode, including `--verbose`.
 
-_Status: done except config discovery. Missing credentials is a warning (a key may arrive via `check --key-stdin`), not a failure. The reachability check calls the SDK's unauthenticated health endpoint with a placeholder key, so the real key is never sent. `--offline` skips it. Exit code: the highest specific code among failed checks (API 5); a failed python or sdk check exits 1._
+_Status: done. Missing credentials is a warning (a key may arrive via `check --key-stdin`), not a failure. The reachability check calls the SDK's unauthenticated health endpoint with a placeholder key, so the real key is never sent. `--offline` skips it. Exit code: the highest specific code among failed checks (API 5); a failed python or sdk check exits 1._
 
 ## M5: Account workflows
 

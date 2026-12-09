@@ -28,7 +28,7 @@ from irondome_cli.email_check import CheckError
 from irondome_cli.login_flow import run_login
 from irondome_cli.outcome import ExitCode, Failure, Outcome, Success
 from irondome_cli.output import present
-from irondome_cli.secret import Secret, mask_emails, redact
+from irondome_cli.secret import Secret, clean, mask_emails, redact
 from irondome_cli.token_store import (
     APP_URL_ENV,
     TOKEN_ENV,
@@ -69,7 +69,7 @@ def make_store(kind: StoreKind | None) -> TokenStore | AnyStore:
 
 
 def _progress(text: str) -> None:
-    print(text, file=sys.stderr)
+    print(clean(text), file=sys.stderr)
 
 
 def _day(value: Any) -> str:
@@ -334,7 +334,7 @@ def register(app: typer.Typer) -> None:
         except CheckError as error:
             _finish(ctx, Failure(error.code, error.message), secrets)
         api_key = data.get("api_key")
-        if not isinstance(api_key, str) or not api_key:
+        if not isinstance(api_key, str) or not api_key or clean(api_key) != api_key:
             _finish(ctx, _unknown_outcome("created"), secrets)
         # The new key is printed directly: present() would mask it as key-shaped text.
         # Everything else still goes through the redactor.
@@ -349,7 +349,7 @@ def register(app: typer.Typer) -> None:
             f"Created key {data.get('id')} ({data.get('name')}). Store it now: it will not be "
             "shown again."
         )
-        print(redact(mask_emails(note), secrets), file=sys.stderr)
+        print(clean(redact(mask_emails(note), secrets)), file=sys.stderr)
         raise typer.Exit(0)
 
     @keys_app.command("revoke")

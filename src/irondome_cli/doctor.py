@@ -4,10 +4,11 @@ Reports never contain credential values, email addresses, usernames or file path
 """
 
 import platform
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
+from pathlib import Path
 from typing import Any, Protocol
 
-from irondome_cli import __version__
+from irondome_cli import __version__, config
 from irondome_cli.health import Check, ProbeError, Status
 from irondome_cli.outcome import ExitCode, Success
 
@@ -40,12 +41,19 @@ def check_runtime(version: _Version) -> Check:
     return Check("python", Status.OK, detail)
 
 
-def check_config() -> Check:
-    return Check(
-        "config", Status.OK,
-        "Settings come from flags and the environment. The only config-file setting is "
-        '{"animation": false} in config.json in the user config folder.',
-    )
+def check_config(
+    env: Mapping[str, str] | None = None, path: Path | None = None
+) -> Check:
+    """Report whether config.json exists and is usable. Never includes its path or contents."""
+    file = path or config.config_file(env)
+    if not file.exists():
+        return Check("config", Status.OK, "No config.json; using the defaults.")
+    if config.read(env, file) is None:
+        return Check(
+            "config", Status.WARN, "config.json is not a readable JSON object, so it is ignored.",
+            'Fix or delete it. The only setting is {"animation": false}.',
+        )
+    return Check("config", Status.OK, "config.json found.")
 
 
 def check_reachable(probe: Probe, *, offline: bool, timeout: float) -> Check:

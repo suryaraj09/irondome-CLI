@@ -9,6 +9,9 @@ MASK = "****"
 # The key body stops at quotes, backslashes, commas, closing brackets, whitespace and angle
 # brackets so redacting already-serialised JSON never swallows its structure.
 _KEY_PATTERN = re.compile(r"dome_[a-z]+_v\d+\.[^\s\"'\\,}\]<>]+")
+# Control characters (ESC, CR, BEL, DEL, C1) in text from a server could rewrite the terminal;
+# newline and tab are kept.
+_CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f]")
 _EMAIL_PATTERN = re.compile(r"[^\s@<>\"']+@[^\s@<>\"']+\.[^\s@<>\"']+")
 
 
@@ -42,3 +45,8 @@ def redact(text: str, secrets: Iterable[Secret] = ()) -> str:
 def mask_emails(text: str) -> str:
     """Mask anything shaped like an email address. Used on error and log text."""
     return _EMAIL_PATTERN.sub(MASK, text)
+
+
+def clean(text: str) -> str:
+    """Remove terminal control characters from text that came from outside the process."""
+    return _CONTROL.sub("", text)

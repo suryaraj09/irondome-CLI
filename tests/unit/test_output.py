@@ -127,3 +127,12 @@ def test_verbose_never_disables_redaction():
         as_json=False, stdout=out, stderr=err, secrets=[Secret(secret)], verbose=True,
     )
     assert secret not in err.getvalue() and "a@example.com" not in err.getvalue()
+
+
+def test_present_strips_escape_sequences_from_server_text():
+    out, err = io.StringIO(), io.StringIO()
+    failure = Failure(ExitCode.API_FAILURE, "bad \x1b[2Jnotice\r")
+    present(failure, as_json=False, stdout=out, stderr=err)
+    present(Success({}, "ok \x1b]0;x\x07"), as_json=False, stdout=out, stderr=err)
+    assert "\x1b" not in err.getvalue() + out.getvalue()
+    assert "\r" not in err.getvalue() + out.getvalue()

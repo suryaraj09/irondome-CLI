@@ -149,3 +149,16 @@ def test_cli_piped_emits_no_escape_codes_and_never_animates():
     assert "\x1b" not in result.stdout
     result = CliRunner().invoke(app, ["--no-anim", "--help"])
     assert result.exit_code == 0 and "--no-anim" in ANSI.sub("", result.stdout)
+
+
+def test_explicit_env_value_beats_the_config_file(tmp_path):
+    config = tmp_path / "config.json"
+    config.write_text('{"animation": false}', encoding="utf-8")
+
+    def decide(**env):
+        merged = {"TERM": "xterm", **env}
+        return sunrise.should_animate(env=merged, stdout=Tty(), config_path=config)
+
+    assert decide() is False  # file says off
+    assert decide(IRONDOME_NO_ANIM="0") is True  # flag > env > file
+    assert decide(IRONDOME_NO_ANIM="1") is False

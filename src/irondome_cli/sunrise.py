@@ -163,6 +163,7 @@ _RESET = f"{_ESC}[0m"
 _HIDE_CURSOR = f"{_ESC}[?25l"
 _SHOW_CURSOR = f"{_ESC}[?25h"
 _TRUTHY = {"1", "true", "yes", "on"}
+_FALSY = {"0", "false", "no", "off"}
 
 
 def should_animate(
@@ -177,7 +178,8 @@ def should_animate(
     stream = sys.stdout if stdout is None else stdout
     if no_anim:
         return False
-    if env.get(NO_ANIM_ENV, "").strip().lower() in _TRUTHY:
+    opt_out = env.get(NO_ANIM_ENV, "").strip().lower()
+    if opt_out in _TRUTHY:
         return False
     if env.get("NO_COLOR"):  # no-color.org: set and non-empty
         return False
@@ -185,7 +187,8 @@ def should_animate(
         return False
     if env.get("CI"):
         return False
-    if not animation_enabled_in_config(env, config_path):
+    # flag > environment variable > config file: an explicit IRONDOME_NO_ANIM=0 beats the file
+    if opt_out not in _FALSY and not animation_enabled_in_config(env, config_path):
         return False
     try:
         return bool(stream.isatty())
@@ -224,17 +227,17 @@ def to_xterm256(colour: str) -> int:
     def distance(candidate: tuple[int, int, int]) -> int:
         return sum((a - c) ** 2 for a, c in zip((r, g, b), candidate, strict=True))
 
-    best_index, best_distance = 16, None
+    best_index, best_distance = 16, float("inf")
     for ri, rv in enumerate(_CUBE):
         for gi, gv in enumerate(_CUBE):
             for bi, bv in enumerate(_CUBE):
                 d = distance((rv, gv, bv))
-                if best_distance is None or d < best_distance:
+                if d < best_distance:
                     best_index, best_distance = 16 + 36 * ri + 6 * gi + bi, d
     for step in range(24):
         level = 8 + 10 * step
         d = distance((level, level, level))
-        if d < best_distance:  # type: ignore[operator]
+        if d < best_distance:
             best_index, best_distance = 232 + step, d
     return best_index
 

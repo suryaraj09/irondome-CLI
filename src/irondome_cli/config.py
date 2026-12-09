@@ -25,9 +25,14 @@ def config_file(env: Mapping[str, str] | None = None) -> Path:
     return default_config_dir(env) / "config.json"
 
 
-def load(env: Mapping[str, str] | None = None, path: Path | None = None) -> dict[str, Any]:
+def read(env: Mapping[str, str] | None = None, path: Path | None = None) -> dict[str, Any] | None:
+    """The parsed settings, or None if the file is missing, unreadable or not a JSON object."""
     try:
         data = json.loads((path or config_file(env)).read_text(encoding="utf-8"))
     except (OSError, ValueError):
-        return {}
-    return data if isinstance(data, dict) else {}
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def load(env: Mapping[str, str] | None = None, path: Path | None = None) -> dict[str, Any]:
+    return read(env, path) or {}

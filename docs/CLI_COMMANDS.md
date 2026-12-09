@@ -69,7 +69,7 @@ Potentially list supported SDKs and provide Python setup guidance. Avoid duplica
 
     irondome-cli doctor
 
-Checks: CLI version, Python runtime, credential presence without values, API reachability, SDK version, and remediation hints (no config file is used yet, so there is no configuration discovery). Output must be safe to share.
+Checks: CLI version, Python runtime, credential presence without values, API reachability, SDK version, and remediation hints, and whether `config.json` exists and is readable (never its path or contents). Output must be safe to share.
 
 A missing `IRONDOME_API_KEY` is only a warning, because the key may be passed with `check --key-stdin`. Exit code: 0 when nothing failed; otherwise the highest specific code among failed checks (unreachable API: 5), independent of check order; a failed python or sdk check exits 1.
 
