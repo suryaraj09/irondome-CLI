@@ -7,6 +7,7 @@ Error messages are fixed strings: no response body, token or address is ever ech
 """
 
 import re
+import time
 from typing import Any, Protocol
 from urllib.parse import urlsplit
 
@@ -19,6 +20,7 @@ from irondome_cli.secret import Secret
 CLIENT_ID = "irondome-cli"
 DEVICE_GRANT = "urn:ietf:params:oauth:grant-type:device_code"
 MAX_RESPONSE_BYTES = 64 * 1024
+TOTAL_TIMEOUT = 30.0  # seconds for a whole request, on top of the per-read timeout
 LOGIN_HINT = "Run: irondome-cli login"
 KEY_ID_PATTERN = re.compile(r"^[0-9a-f]{32}$")
 _DEVICE_ERRORS = {
@@ -67,6 +69,20 @@ def is_safe_web_url(value: str) -> bool:
         return False
     secure = parts.scheme == "https" or (parts.scheme == "http" and host == "localhost")
     return bool(secure and host and not parts.username and not parts.password)
+
+
+def same_origin(value: str, base: str) -> bool:
+    """True if both URLs have the same scheme, host and port (default ports resolved)."""
+    try:
+        a, b = urlsplit(value), urlsplit(base)
+        default = {"https": 443, "http": 80}
+        return (a.scheme, a.hostname, a.port or default.get(a.scheme)) == (
+            b.scheme,
+            b.hostname,
+            b.port or default.get(b.scheme),
+        )
+    except ValueError:
+        return False
 
 
 def validate_app_url(raw: str) -> str:
@@ -163,6 +179,7 @@ class HttpAccountClient:
         headers = {"Accept": "application/json"}
         if self._token is not None:
             headers["Authorization"] = f"Bearer {self._token.reveal()}"
+        started = time.monotonic()
         try:
             with self._client.stream(
                 method, path, json=json, params=params, headers=headers
@@ -172,11 +189,13 @@ class HttpAccountClient:
                     body += chunk
                     if len(body) > MAX_RESPONSE_BYTES:
                         raise UncertainError(ExitCode.API_FAILURE, "The response was too large.")
+                    if time.monotonic() - started > TOTAL_TIMEOUT:  # a slow drip never ends
+                        raise UncertainError(ExitCode.API_FAILURE, "The request timed out.")
                 status = response.status_code
                 retry_after = _parse_retry_after(response.headers.get("retry-after"))
         except httpx.TimeoutException:
             raise UncertainError(ExitCode.API_FAILURE, "The request timed out.") from None
-        except httpx.HTTPError:
+        except (httpx.HTTPError, httpx.InvalidURL):
             raise UncertainError(
                 ExitCode.API_FAILURE, "Could not reach the IronDome service."
             ) from None

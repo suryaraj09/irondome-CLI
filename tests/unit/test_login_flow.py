@@ -47,6 +47,7 @@ class Env:
     def run(self, client, open_browser=True):
         return run_login(
             client,
+            app_url="https://app.example.com",
             open_browser=open_browser,
             say=self.said.append,
             sleep=self.sleep,
@@ -108,3 +109,59 @@ def test_malformed_device_code_response():
     with pytest.raises(CheckError) as error:
         Env().run(FakeClient([], {"user_code": "x"}))
     assert error.value.code == ExitCode.API_FAILURE
+
+
+def test_login_link_on_another_host_is_neither_shown_nor_opened():
+    hostile = {
+        **CODE,
+        "verification_uri": "https://evil.example.net/device",
+        "verification_uri_complete": "https://evil.example.net/device?user_code=ABCD-EFGH",
+    }
+    env = Env()
+    env.run(FakeClient([GRANT], code=hostile))
+    assert env.opened == []
+    shown = " ".join(env.said)
+    assert "evil.example.net" not in shown
+    assert "https://app.example.com/device" in shown  # falls back to the configured app
+
+
+def test_same_host_link_is_opened_and_other_ports_are_not():
+    env = Env()
+    env.run(FakeClient([GRANT]))
+    assert env.opened == [CODE["verification_uri_complete"]]
+    other_port = {**CODE, "verification_uri_complete": "https://app.example.com:8443/device?x=1"}
+    env2 = Env()
+    env2.run(FakeClient([GRANT], code=other_port))
+    assert env2.opened == []
+
+
+def test_server_timings_are_clamped_and_non_finite_values_ignored():
+    env = Env()
+    env.run(FakeClient(["authorization_pending", GRANT], code={**CODE, "interval": 10**9}))
+    assert env.sleeps[0] == 60.0  # never longer than a minute between polls
+    env2 = Env()
+    env2.run(FakeClient([GRANT], code={**CODE, "interval": float("inf")}))
+    assert env2.sleeps[0] == 60.0  # infinity means the longest allowed, not a hang or a crash
+    env3 = Env()
+    env3.run(FakeClient([GRANT], code={**CODE, "interval": float("nan"), "expires_in": "x"}))
+    assert env3.sleeps[0] == 5.0  # not a number at all: the default
+    huge = Env()
+    with pytest.raises(CheckError):
+        huge.run(FakeClient(["authorization_pending"] * 400, code={**CODE, "expires_in": 10**12}))
+    assert sum(huge.sleeps) <= 900 + 60  # gives up after at most 15 minutes
+
+
+def test_huge_json_integers_are_clamped_not_a_crash():
+    env = Env()
+    env.run(FakeClient([GRANT], code={**CODE, "interval": 10**400, "expires_in": 10**400}))
+    assert env.sleeps[0] == 60.0
+    env2 = Env()
+    env2.run(FakeClient([GRANT], code={**CODE, "interval": -(10**400)}))
+    assert env2.sleeps[0] == 1.0
+
+
+def test_link_with_embedded_credentials_is_not_shown():
+    env = Env()
+    userinfo = {**CODE, "verification_uri": "https://user:pw@app.example.com/device"}
+    env.run(FakeClient([GRANT], code=userinfo))
+    assert "user:pw" not in " ".join(env.said)

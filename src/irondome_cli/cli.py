@@ -33,6 +33,7 @@ app = typer.Typer(
     help="Command-line interface for IronDome.",
     no_args_is_help=True,
     add_completion=False,
+    pretty_exceptions_show_locals=False,  # a crash must never print locals such as the token
 )
 
 
